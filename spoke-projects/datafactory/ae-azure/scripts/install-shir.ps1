@@ -22,52 +22,7 @@ if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole] "Administrator"))
     Write-Warning "You do not have Administrator rights to run this script!`nPlease re-run this script as an Administrator!"
     exit 1
 }
-$pwshPath = "C:\Program Files\PowerShell\7\pwsh.exe"
 $irPath = "C:\Program Files\Microsoft Integration Runtime\5.0\Shared\dmgcmd.exe"
-if ((Test-Path $pwshPath) -eq $false) {
-    $pwshRelease = Invoke-RestMethod "https://api.github.com/repos/PowerShell/PowerShell/releases/latest"
-    $pwshAsset = $pwshRelease.assets | Where-Object { $_.name -match '^PowerShell-[\d.]+-win-x64\.msi$' } | Select-Object -First 1
-    if (-not $pwshAsset) {
-        throw "No PowerShell win-x64 MSI in GitHub latest release $($pwshRelease.tag_name)"
-    }
-    $pwshLocal = "$env:TEMP\$($pwshAsset.name)"
-    $pwshMsiArgs=@(
-        "/i `"$($pwshLocal)`"",
-        "/quiet",
-        "/log `"$env:TEMP\pwsh-install.log`"",
-        "ADD_EXPLORER_CONTEXT_MENU_OPENPOWERSHELL=0",
-        "ADD_FILE_CONTEXT_MENU_RUNPOWERSHELL=0",
-        "ENABLE_PSREMOTING=0",
-        "REGISTER_MANIFEST=1",
-        "ADD_PATH=1"
-    )
-    downloadFile $pwshAsset.browser_download_url $pwshLocal
-    $process = Start-Process "msiexec.exe" "$pwshMsiArgs" -Wait -PassThru
-    if ($process.ExitCode -ne 0) {
-        Write-Error "Failed to install PowerShell. msiexec exit code: $($process.ExitCode)"
-        exit $process.ExitCode
-    }
-    Remove-Item $pwshLocal
-} else {
-    Write-Host "PowerShell already installed"
-}
-
-# If Az module is not installed, install it
-$azInstalled = & $pwshPath -Command "Get-InstalledModule -Name Az.DataFactory -ErrorAction SilentlyContinue"
-if (!$azInstalled) {
-    Write-Host "Installing Az module..."
-    & $pwshPath -Command "
-        Install-Module -Name Az -AllowClobber -Scope AllUsers -Force
-    "
-    $azExit = $LastExitCode
-    if($azExit) {
-        Write-Error "Failed to install Az module. Exit code: $azExit"
-        exit $azExit
-    }
-} else {
-    Write-Host "Az module already installed."
-}
-
 # Install latest OpenJDK 11 for Parquet (https://learn.microsoft.com/en-us/java/openjdk/download-major-urls)
 $openJdkJava = Get-ChildItem "C:\Program Files\Microsoft\jdk-11*\bin\java.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $openJdkJava) {
@@ -115,12 +70,22 @@ if ((Test-Path $irPath) -eq $false) {
     Write-Host "Integration Runtime already installed."
 }
 
-# Register IR with the factory. -k/-Key updates a key on an existing node; this VM is a new node.
+# The MSI starts DIAHostService; RegisterNewNode fails if it is not running yet.
+$service = Get-Service -Name "DIAHostService"
+if ($service.Status -ne "Running") {
+    Start-Service -Name "DIAHostService"
+}
+$service.WaitForStatus("Running", (New-TimeSpan -Minutes 2))
+# -RegisterNewNode is for a VM that has never joined. -Key renews the key when this disk is already registered.
 Write-Host "Registering Integration Runtime..."
 $nodeName = if ($name) { $name } else { $env:COMPUTERNAME }
 $process = Start-Process -FilePath $irPath -ArgumentList @("-RegisterNewNode", $irAuthKey1, $nodeName) -Wait -PassThru -NoNewWindow
 if ($process.ExitCode -ne 0) {
-    throw "Failed to register Microsoft Integration Runtime. Exit code: $($process.ExitCode)"
+    Write-Host "RegisterNewNode exited $($process.ExitCode); renewing the key on the existing node."
+    $process = Start-Process -FilePath $irPath -ArgumentList @("-Key", $irAuthKey1) -Wait -PassThru -NoNewWindow
+    if ($process.ExitCode -ne 0) {
+        throw "Failed to register Microsoft Integration Runtime. Exit code: $($process.ExitCode)"
+    }
 }
 
 #  dmgcmd [

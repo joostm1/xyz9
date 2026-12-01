@@ -42,7 +42,7 @@ resource "azurerm_network_interface" "shir" {
 resource "cloudflare_dns_record" "shir_46" {
   for_each = { 0 : "A", 1 : "AAAA" }
   zone_id  = data.azurerm_key_vault_secret.dc_secrets["cloudflare-dns-zoneid"].value
-  name     = "${local.project.name}shir.${local.org.about.dns_domain}"
+  name     = "shir.${local.project.name}.${local.org.about.dns_domain}"
   content  = azurerm_network_interface.shir.ip_configuration[each.key].private_ip_address
   type     = each.value
   ttl      = 60
@@ -51,10 +51,10 @@ resource "terraform_data" "shir_install_script_hash" {
   input = filesha256("${path.module}/scripts/install-shir.ps1")
 }
 resource "azurerm_windows_virtual_machine" "shir" {
-  name                       = local.resource_names.az.shir_vm
-  resource_group_name        = local.config.projects.azhubs.spoke.rg.name
-  location                   = local.config.projects.azhubs.spoke.rg.location
-  # Standard_B2als_v2 has no allocation capacity in CentralIndia; B2s_v2 allocated for the hub NVA
+  name                = local.resource_names.az.shir_vm
+  resource_group_name = local.config.projects.azhubs.spoke.rg.name
+  location            = local.config.projects.azhubs.spoke.rg.location
+  # Standard_B2als_v2 has no allocation capacity in CentralIndia; B2s_v2 is the size that allocated
   size                       = "Standard_B2s_v2"
   admin_username             = azurerm_key_vault_secret.shir_admin_username.value
   admin_password             = azurerm_key_vault_secret.shir_admin_password.value
@@ -77,9 +77,20 @@ resource "azurerm_windows_virtual_machine" "shir" {
     version   = "latest"
   }
   vtpm_enabled = true
+  # script edits re-run shir_install; rebuilding this VM would drop the registered node
   lifecycle {
-    ignore_changes       = [admin_password, admin_username]
-    replace_triggered_by = [terraform_data.shir_install_script_hash]
+    ignore_changes = [admin_password, admin_username]
+  }
+}
+# deallocate at midnight Central European Time; the VM stays off until it is started
+resource "azurerm_dev_test_global_vm_shutdown_schedule" "shir" {
+  virtual_machine_id    = azurerm_windows_virtual_machine.shir.id
+  location              = azurerm_windows_virtual_machine.shir.location
+  enabled               = true
+  daily_recurrence_time = "0000"
+  timezone              = "W. Europe Standard Time"
+  notification_settings {
+    enabled = false
   }
 }
 resource "azurerm_storage_container" "shir_vm" {
@@ -119,23 +130,44 @@ resource "azurerm_virtual_machine_extension" "shir_aad_login" {
   type_handler_version      = "2.2"
   automatic_upgrade_enabled = false
 }
-# one-shot install; a failed POST leaves no runCommands/shir-install to delete
-resource "azapi_resource_action" "shir_install" {
-  type        = "Microsoft.Compute/virtualMachines@2024-07-01"
-  resource_id = azurerm_windows_virtual_machine.shir.id
-  action      = "runCommand"
-  method      = "POST"
-  body = {
-    commandId = "RunPowerShellScript"
-    script    = [file("${path.module}/scripts/install-shir.ps1")]
-    parameters = [
-      { name = "irAuthKey1", value = azurerm_data_factory_integration_runtime_self_hosted.shir.primary_authorization_key },
-      { name = "name", value = azurerm_windows_virtual_machine.shir.name },
-    ]
+# Workgroup host. A client whose domain controller is unreachable cannot finish NLA, so mstsc never asks for shirAdmin.
+resource "azurerm_virtual_machine_run_command" "shir_rdp" {
+  name               = "shir-rdp"
+  location           = azurerm_windows_virtual_machine.shir.location
+  virtual_machine_id = azurerm_windows_virtual_machine.shir.id
+  source {
+    script = file("${path.module}/scripts/disable-nla.ps1")
   }
+  lifecycle {
+    replace_triggered_by = [azurerm_windows_virtual_machine.shir.id]
+  }
+  timeouts {
+    create = "15m"
+  }
+}
+# Create sets TreatFailureAsDeploymentFailure, so a non-zero script exit fails the apply.
+# Script-hash replacement uses create rather than update, which does not set that flag.
+resource "azurerm_virtual_machine_run_command" "shir_install" {
+  name               = "shir-install"
+  location           = azurerm_windows_virtual_machine.shir.location
+  virtual_machine_id = azurerm_windows_virtual_machine.shir.id
+  source {
+    script = file("${path.module}/scripts/install-shir.ps1")
+  }
+  parameter {
+    name  = "name"
+    value = azurerm_windows_virtual_machine.shir.name
+  }
+  protected_parameter {
+    name  = "irAuthKey1"
+    value = azurerm_data_factory_integration_runtime_self_hosted.shir.primary_authorization_key
+  }
+  output_blob_uri = "${azurerm_storage_account.util.primary_blob_endpoint}${azurerm_storage_container.shir_vm.name}/shir-install.stdout"
+  error_blob_uri  = "${azurerm_storage_account.util.primary_blob_endpoint}${azurerm_storage_container.shir_vm.name}/shir-install.stderr"
   depends_on = [
     azurerm_virtual_machine_extension.shir_aad_login,
     module.platform_adf,
+    module.shir_vm_blob_rbac,
     azapi_resource_action.shir_drop_node,
   ]
   lifecycle {
@@ -144,8 +176,13 @@ resource "azapi_resource_action" "shir_install" {
       azurerm_data_factory_integration_runtime_self_hosted.shir.id,
       terraform_data.shir_install_script_hash,
     ]
+    postcondition {
+      condition     = try(self.instance_view[0].exit_code, 1) == 0
+      error_message = "SHIR install failed: ${try(self.instance_view[0].error_message, "no instance view")}"
+    }
   }
   timeouts {
     create = "90m"
+    update = "90m"
   }
 }

@@ -1,4 +1,3 @@
-# team RG; RG Owner is not Key Vault data plane
 resource "azurerm_resource_group" "this" {
   name     = var.names.rg
   location = var.location

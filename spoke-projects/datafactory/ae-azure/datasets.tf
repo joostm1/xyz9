@@ -45,5 +45,5 @@ module "datasets" {
   account_identifier_privatelink_secret_id   = local.azure_snowflake.provisioner.secret_resource_ids.account_identifier_privatelink
   ext_stage_id                               = local.azure_sflz.resource_ids.ext_stage
   ext_stage_account_name                     = local.azure_sflz.resource_names.az.ext_stage
-  depends_on                                 = [azapi_resource_action.shir_install, azuredevops_git_repository_file.adf_publish_template]
+  depends_on                                 = [azurerm_virtual_machine_run_command.shir_install, azuredevops_git_repository_file.adf_publish_template]
 }
