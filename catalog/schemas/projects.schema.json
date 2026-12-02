@@ -168,7 +168,7 @@
     },
     "devops": {
       "type": "object",
-      "description": "Azure DevOps project identity and permission policy. git_acls are named Git ACL maps; permission_sets bind a built-in project group plus Git selectors to those maps; role_permission_sets bind scope roles to permission set names. Git selectors: all = project-level (current and future repos); own.<kind> = repos of that kind whose dataset_key matches the role (e.g. own.adf → nyt.adf for dataset-nyt-engineer).",
+      "description": "Azure DevOps project identity and permission policy. git_acls are named Git ACL maps; permission_sets bind a built-in project group plus Git selectors to those maps; role_permission_sets bind scope roles to permission set names. Git selectors: all = project-level (current and future repos); own.<kind> = repos of that kind whose dataset_key matches the role (e.g. own.adf → nyt.adf and own.dbt → nyt.dbt for dataset-nyt-engineer).",
       "additionalProperties": true,
       "properties": {
         "owner": {

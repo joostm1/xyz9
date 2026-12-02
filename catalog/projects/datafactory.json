@@ -54,7 +54,8 @@
         "project_group": "Readers",
         "git": {
           "all": "read",
-          "own.adf": "contribute"
+          "own.adf": "contribute",
+          "own.dbt": "contribute"
         }
       },
       "dataset-analyst": {
@@ -123,7 +124,8 @@
       "snowflake_system_get_snowflake_platform_info_datasource",
       "snowflake_table_resource",
       "snowflake_pipe_resource",
-      "snowflake_external_access_integration_resource"
+      "snowflake_external_access_integration_resource",
+      "snowflake_current_account_datasource"
     ],
     "platform": {
       "warehouse": {

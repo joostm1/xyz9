@@ -1,6 +1,6 @@
 # Entra groups from ac-sflz; platform keys are enumerator keys, dataset keys drop the dataset- prefix
-# dataset-nyt-engineer + git { all = read, own.adf = contribute } + repos nyt.adf/knmi.adf/shared/datafactory.adf
-# → dataset-nyt-engineer:all (project-level read), dataset-nyt-engineer:own.adf:nyt.adf (contribute)
+# dataset-nyt-engineer + git { all = read, own.adf = contribute, own.dbt = contribute } + repos nyt.adf/nyt.dbt/knmi.adf/knmi.dbt/shared/datafactory.adf
+# → dataset-nyt-engineer:all (project-level read), dataset-nyt-engineer:own.adf:nyt.adf and dataset-nyt-engineer:own.dbt:nyt.dbt (contribute)
 locals {
   entra_roles = merge(local.config.roots["ac-sflz"].roles.platform, local.config.roots["ac-sflz"].roles.datasets)
   role_assignments = {
@@ -18,7 +18,7 @@ locals {
       permissions   = local.project.devops.git_acls[a.set.git["all"]]
     } if contains(keys(a.set.git), "all")
   }
-  # own.adf → { kind = adf, join_key = nyt:adf }; platform roles have no own.* and drop out
+  # own.adf → { kind = adf, join_key = nyt:adf }; own.dbt joins the same way; platform roles have no own.* and drop out
   own_claims = {
     for row in flatten([
       for role_key, a in local.role_assignments : [

@@ -35,6 +35,10 @@ output "landing_zone" {
       provisioner_role            = local.resource_names.snowflake.scim_provisioner_role
     }
     containers = one(module.azure[*].containers)
+    git_dbt = {
+      api_integration = snowflake_execute.git_dbt_api_integration.query_results[0].name
+      entra_client_id = azuread_application.git_azdo.client_id
+    }
     openflow = length(snowflake_openflow_runtime.sharepoint) == 0 ? null : {
       admin_role = one(snowflake_account_role.openflow_admin[*].name)
       deployment = one(snowflake_openflow_deployment_snowflake_managed.openflow[*].name)

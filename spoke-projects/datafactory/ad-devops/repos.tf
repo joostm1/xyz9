@@ -18,6 +18,16 @@ resource "azuredevops_git_repository" "shared" {
     init_type = "Clean"
   }
 }
+# per-dataset `{dataset}.dbt` repo; Snowsight edits it through `INT_API_GIT_DBT`
+resource "azuredevops_git_repository" "dbt" {
+  for_each       = local.datasets
+  project_id     = azuredevops_project.this.id
+  name           = "${each.key}.dbt"
+  default_branch = "refs/heads/main"
+  initialization {
+    init_type = "Clean"
+  }
+}
 # platform SHIR host ADF; ba-azure seeds develop via publish_config.json
 resource "azuredevops_git_repository" "platform_adf" {
   project_id     = azuredevops_project.this.id
@@ -46,6 +56,7 @@ locals {
   # keys from catalog names, not resource attributes, so git_acl for_each stays known
   git_repos = merge(
     { for k in keys(local.datasets) : "${k}.adf" => { id = azuredevops_git_repository.adf[k].id, kind = "adf", dataset_key = k } },
+    { for k in keys(local.datasets) : "${k}.dbt" => { id = azuredevops_git_repository.dbt[k].id, kind = "dbt", dataset_key = k } },
     { shared = { id = azuredevops_git_repository.shared.id, kind = "shared", dataset_key = null } },
     { "${local.project.name}.adf" = { id = azuredevops_git_repository.platform_adf.id, kind = "platform", dataset_key = null } }
   )

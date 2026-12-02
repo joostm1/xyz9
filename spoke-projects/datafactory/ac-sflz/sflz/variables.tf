@@ -79,6 +79,7 @@ locals {
       dbt_cloud_external_oauth    = "INT_SECURITY_EXTERNAL_OAUTH_DBT_CLOUD"
       scim_external_oauth         = "EXTERNAL_OAUTH_FOR_SCIM"
       scim_integration            = "INT_SECURITY_SCIM"
+      git_dbt_api_integration     = "INT_API_GIT_DBT"
       scim_provisioner_role       = var.account.scim.provisioner_role
       scim_service_user           = var.account.scim.service_user
       openflow = {
