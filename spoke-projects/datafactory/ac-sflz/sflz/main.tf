@@ -12,8 +12,8 @@ module "azure" {
   count             = var.account.cloud_platform == "azure" ? 1 : 0
   source            = "./azure"
   account           = var.account
-  config            = var.config
-  project           = var.project
+  config            = local.config
+  project           = local.project
   tenant_id         = var.tenant_id
   private_dns_rg_id = var.private_dns_rg_id
   entra_groups      = var.entra_groups

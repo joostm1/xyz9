@@ -81,6 +81,7 @@
     },
     "datasets": {
       "nyt": {
+        "snowflake_account": "aw1",
         "roles": ["engineer", "analyst"],
         "sharepoint": {
           "policies": {
@@ -91,6 +92,7 @@
         }
       },
       "knmi": {
+        "snowflake_account": "az1",
         "roles": ["engineer", "analyst"],
         "sharepoint": {
           "policies": {

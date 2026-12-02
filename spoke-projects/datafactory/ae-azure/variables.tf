@@ -27,8 +27,11 @@ locals {
   org     = jsondecode(file("../../../catalog/org.json"))
   project = jsondecode(file("../../../catalog/projects/${var.project_name}.json"))
   # our predecessor
-  config          = data.terraform_remote_state.au_devops.outputs.config
-  datasets        = local.config.scopes.datasets
+  config = data.terraform_remote_state.au_devops.outputs.config
+  datasets = {
+    for key, dataset in local.config.scopes.datasets : key => dataset
+    if dataset.snowflake_account == local.azure_snowflake.name
+  }
   azure_snowflake = local.config.snowflake.accounts["az1"]
   azure_sflz      = local.config.roots["ac-sflz"].accounts["az1"]
   # private DNS zones are in the same resource group as kv-xyz9-azhubs

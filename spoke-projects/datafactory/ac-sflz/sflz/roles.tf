@@ -15,11 +15,11 @@ resource "snowflake_grant_account_role" "project_roles" {
   provider         = snowflake.securityadmin
   depends_on       = [azuread_synchronization_job.snowflake_entraid_scim]
 }
-# dataset data roles may read the shared Snowflake account identifier _secret_
+# dataset roles for this account may read this account's identifier secret
 resource "azurerm_role_assignment" "dataset_roles_account_identifier" {
   for_each = {
     for key, group in var.entra_groups : key => group
-    if startswith(key, "dataset-")
+    if startswith(key, "dataset-") && contains(keys(module.project_roles.by_key), key)
   }
   scope                = var.account.provisioner.secret_resource_ids.account_identifier
   role_definition_name = "Key Vault Secrets User"

@@ -25,8 +25,28 @@ variable "scim_pat" {
   sensitive = true
 }
 locals {
-  config  = var.config
-  project = var.project
+  # Account names are not secret. The living config object is sensitive because other fields are.
+  snowflake_account_names  = nonsensitive(toset(keys(var.config.snowflake.accounts)))
+  project_dataset_accounts = [for dataset in values(try(var.project.scopes.datasets, {})) : try(dataset.snowflake_account, "")]
+  config_dataset_accounts  = nonsensitive([for dataset in values(try(var.config.scopes.datasets, {})) : try(dataset.snowflake_account, "")])
+  # This account's datasets only. `snowflake_account` on the dataset selects az1 or aw1.
+  account_datasets = {
+    for key, dataset in try(var.project.scopes.datasets, {}) : key => dataset
+    if try(dataset.snowflake_account, null) == var.account.name
+  }
+  project = merge(var.project, {
+    scopes = merge(try(var.project.scopes, {}), {
+      datasets = local.account_datasets
+    })
+  })
+  config = merge(var.config, {
+    scopes = merge(try(var.config.scopes, {}), {
+      datasets = {
+        for key, dataset in try(var.config.scopes.datasets, {}) : key => dataset
+        if try(dataset.snowflake_account, null) == var.account.name
+      }
+    })
+  })
   resource_names = {
     az = {
       ext_stage            = "sa${local.project.name}${var.account.name}stage"
@@ -89,4 +109,16 @@ locals {
   openflow_teams   = toset(distinct([for connection in local.sharepoint_connections : connection.dataset_key]))
   sharepoint_hosts = toset([for connection in local.sharepoint_connections : connection.host])
   scim_endpoint_id = try(snowflake_execute.snowflake_entraid_scim_endpoint[0].query_results[0].scim_endpoint_id, null)
+}
+# Reject a dataset whose `snowflake_account` is missing or not a key of `snowflake.accounts`
+resource "terraform_data" "dataset_snowflake_account" {
+  lifecycle {
+    precondition {
+      condition = alltrue([
+        for account_name in concat(local.project_dataset_accounts, local.config_dataset_accounts) :
+        contains(local.snowflake_account_names, account_name)
+      ])
+      error_message = "Each dataset needs snowflake_account set to a key of snowflake.accounts (${join(", ", sort(local.snowflake_account_names))}). Apply ab-sfbootstrap before ac-sflz so the living config carries the field."
+    }
+  }
 }
