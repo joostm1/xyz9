@@ -81,10 +81,24 @@
     },
     "datasets": {
       "nyt": {
-        "roles": ["engineer", "analyst"]
+        "roles": ["engineer", "analyst"],
+        "sharepoint": {
+          "policies": {
+            "site_url": "https://xyz9.sharepoint.com/sites/nyt",
+            "document_library": "Documents",
+            "source_folder": ""
+          }
+        }
       },
       "knmi": {
-        "roles": ["engineer", "analyst"]
+        "roles": ["engineer", "analyst"],
+        "sharepoint": {
+          "policies": {
+            "site_url": "https://xyz9.sharepoint.com/sites/knmi",
+            "document_library": "Documents",
+            "source_folder": ""
+          }
+        }
       }
     }
   },
@@ -109,13 +123,6 @@
       "snowflake_pipe_resource",
       "snowflake_external_access_integration_resource"
     ],
-    "openflow": {
-      "sharepoint": {
-        "site_url": "https://xyz9.sharepoint.com/sites/openflow",
-        "document_library": "Documents",
-        "source_folder": ""
-      }
-    },
     "platform": {
       "warehouse": {
         "name": "PLATFORM",

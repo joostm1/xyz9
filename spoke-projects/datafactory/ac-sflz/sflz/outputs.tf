@@ -36,15 +36,15 @@ output "landing_zone" {
     }
     containers = one(module.azure[*].containers)
     openflow = length(snowflake_openflow_runtime.sharepoint) == 0 ? null : {
-      admin_role      = one(snowflake_account_role.openflow_admin[*].name)
-      deployment      = one(snowflake_openflow_deployment_snowflake_managed.openflow[*].name)
-      runtime         = one(snowflake_openflow_runtime.sharepoint[*].name)
-      runtime_url     = try(one(snowflake_openflow_runtime.sharepoint[*].describe_output)[0].server_url, null)
-      execute_as_role = one(snowflake_account_role.openflow_execute_as[*].name)
-      connector = length(snowflake_openflow_connector.sharepoint) == 0 ? null : {
-        name       = one(snowflake_openflow_connector.sharepoint[*].name)
-        definition = try(one(snowflake_openflow_connector.sharepoint[*].show_output)[0].connector_definition, null)
-        client_id  = one(azuread_application.openflow_sharepoint[*].client_id)
+      admin_role = one(snowflake_account_role.openflow_admin[*].name)
+      deployment = one(snowflake_openflow_deployment_snowflake_managed.openflow[*].name)
+      runtimes = {
+        for key, runtime in snowflake_openflow_runtime.sharepoint : key => {
+          name            = runtime.name
+          runtime_url     = try(runtime.describe_output[0].server_url, null)
+          execute_as_role = snowflake_account_role.openflow_execute_as[key].name
+          client_id       = azuread_application.openflow_sharepoint[key].client_id
+        }
       }
     }
   }
