@@ -43,14 +43,18 @@ locals {
   )
   account_bootstrap = {
     az1 = {
-      provisioner_user = module.snowflake_account_az1.provisioner_user
-      scim_user        = module.snowflake_account_az1.scim_user
-      scim_role        = module.snowflake_account_az1.scim_role
+      provisioner_user   = module.snowflake_account_az1.provisioner_user
+      scim_user          = module.snowflake_account_az1.scim_user
+      scim_role          = module.snowflake_account_az1.scim_role
+      privatelink        = module.snowflake_account_az1.privatelink
+      privatelink_config = module.snowflake_account_az1.privatelink_config
     }
     aw1 = {
-      provisioner_user = module.snowflake_account_aw1.provisioner_user
-      scim_user        = module.snowflake_account_aw1.scim_user
-      scim_role        = module.snowflake_account_aw1.scim_role
+      provisioner_user   = module.snowflake_account_aw1.provisioner_user
+      scim_user          = module.snowflake_account_aw1.scim_user
+      scim_role          = module.snowflake_account_aw1.scim_role
+      privatelink        = module.snowflake_account_aw1.privatelink
+      privatelink_config = module.snowflake_account_aw1.privatelink_config
     }
   }
   published_accounts = {
@@ -73,6 +77,8 @@ locals {
         provisioner_role = local.account_bootstrap[name].scim_role
         pat_secret_name  = local.account_secret_names[name].scim_pat
       }
+      privatelink        = local.account_bootstrap[name].privatelink
+      privatelink_config = local.account_bootstrap[name].privatelink_config
     })
   }
 }

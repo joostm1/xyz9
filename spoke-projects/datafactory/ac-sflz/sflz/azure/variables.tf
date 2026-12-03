@@ -24,10 +24,12 @@ variable "resource_names" {
   type = any
 }
 locals {
-  config            = var.config
-  project           = var.project
-  resource_names    = var.resource_names
-  private_dns_rg_id = var.private_dns_rg_id
+  config             = var.config
+  project            = var.project
+  resource_names     = var.resource_names
+  private_dns_rg_id  = var.private_dns_rg_id
+  privatelink        = var.account.privatelink
+  privatelink_config = var.account.privatelink_config
   ext_stage_blob_pe_connection = length(snowflake_execute.external_stage_private_endpoint.query_results) == 0 ? null : one([
     for c in try(data.azapi_resource_list.get_sf_end_ext_stage_blob.output.connections, []) : c.name
     if lower(try(c.private_endpoint_id, "")) == lower(snowflake_execute.external_stage_private_endpoint.query_results[0].snowflake_resource_id)
@@ -38,7 +40,7 @@ locals {
   ])
   storage_integration_client_id      = try(regex("client_id=([^&]+)", snowflake_storage_integration_azure.sflz.describe_output[0].consent_url)[0], null)
   notification_integration_client_id = try(snowflake_execute.notification_integration_azure[0].query_results[0].client_id, null)
-  openflow_privatelink_host          = trimsuffix(trimspace(replace(replace(try(snowflake_execute.openflow_privatelink_url.query_results[0].openflow_privatelink_url, ""), "https://", ""), "http://", "")), ".${local.resource_names.snowflake.service_urls.private.svc}")
+  openflow_privatelink_host          = trimsuffix(trimspace(replace(replace(try(local.privatelink["openflow-privatelink-url"], ""), "https://", ""), "http://", "")), ".${local.resource_names.snowflake.service_urls.private.svc}")
   openflow_cname_name                = local.openflow_privatelink_host != "" ? local.openflow_privatelink_host : "${lower(var.account.identifier)}.openflow.${local.resource_names.snowflake.location_id.west-europe}"
   sflz_storage_role_assignments = {
     storage_mta_principal_blob_contributor = {

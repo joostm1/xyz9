@@ -220,10 +220,6 @@ moved {
   to   = module.sflz_az1.module.azure[0].azuread_service_principal.sflz_workload_identity_mta
 }
 moved {
-  from = data.snowflake_system_get_privatelink_config.snowflake_private_link
-  to   = module.sflz_az1.module.azure[0].data.snowflake_system_get_privatelink_config.snowflake_private_link
-}
-moved {
   from = snowflake_execute.disable_internal_stage_public_access
   to   = module.sflz_az1.module.azure[0].snowflake_execute.disable_internal_stage_public_access
 }

@@ -120,7 +120,6 @@
   "snowflake": {
     "provisioner_username": "TERRAFORM_PROVISIONER",
     "terraform_provider_preview_features_enabled": [
-      "snowflake_system_get_privatelink_config_datasource",
       "snowflake_system_get_snowflake_platform_info_datasource",
       "snowflake_table_resource",
       "snowflake_pipe_resource",

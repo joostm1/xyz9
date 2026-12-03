@@ -40,11 +40,21 @@ resource "snowflake_grant_privileges_to_account_role" "admin_compute_warehouse_u
     object_name = "COMPUTE_WH"
   }
 }
-# Enable `ENABLE_INTERNAL_STAGES_PRIVATELINK` on Azure accounts so ac-sflz can read SYSTEM$GET_PRIVATELINK_CONFIG
+# Enable `ENABLE_INTERNAL_STAGES_PRIVATELINK` on Azure accounts so `privatelink-internal-stage` is present in SYSTEM$GET_PRIVATELINK_CONFIG
 resource "snowflake_account_parameter" "enable_internal_stages_privatelink" {
   count = var.account.cloud_platform == "azure" ? 1 : 0
   key   = "ENABLE_INTERNAL_STAGES_PRIVATELINK"
   value = "true"
+}
+# Read `SYSTEM$GET_PRIVATELINK_CONFIG` so ac-sflz can build the Azure private endpoint and private DNS records
+resource "snowflake_execute" "privatelink_config" {
+  execute    = "SELECT SYSTEM$GET_PRIVATELINK_CONFIG()"
+  revert     = "SELECT 1"
+  query      = <<-EOT
+    SELECT key AS "key", TO_VARCHAR(value) AS "value"
+    FROM TABLE(FLATTEN(input => PARSE_JSON(SYSTEM$GET_PRIVATELINK_CONFIG())))
+  EOT
+  depends_on = [snowflake_account_parameter.enable_internal_stages_privatelink]
 }
 # Create `AAD_PROVISIONER` and `SCIM_PROVISIONER` so ac-sflz can plan the SCIM PAT
 resource "snowflake_account_role" "scim_provisioner" {
