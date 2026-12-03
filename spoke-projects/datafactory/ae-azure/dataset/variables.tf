@@ -7,6 +7,13 @@ variable "project_name" {
 variable "location" {
   type = string
 }
+variable "resource_group" {
+  type = object({
+    name     = string
+    location = string
+    id       = string
+  })
+}
 variable "names" {
   type = object({
     rg         = string

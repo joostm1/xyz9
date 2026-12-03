@@ -4,8 +4,8 @@ module "adf" {
   kind   = "dataset"
   factory = {
     name                = var.names.adf
-    location            = azurerm_resource_group.this.location
-    resource_group_name = azurerm_resource_group.this.name
+    location            = var.resource_group.location
+    resource_group_name = var.resource_group.name
     global_parameters = {
       DATASET_KEY = {
         type  = "String"
@@ -21,7 +21,7 @@ module "adf" {
   deploy = {
     identity_name     = var.names.adf_deploy
     tenant_id         = var.tenant_id
-    resource_group_id = azurerm_resource_group.this.id
+    resource_group_id = var.resource_group.id
     subscription      = var.subscription
   }
   shir = {

@@ -1,7 +1,8 @@
 output "resource_ids" {
   value = {
     ext_stage            = azurerm_storage_account.sflz_external_stage.id
-    resource_group       = local.config.projects.azhubs.spoke.rg.id
+    resource_group       = azurerm_resource_group.dataset.id
+    resource_group_name  = azurerm_resource_group.dataset.name
     storage_queue        = azurerm_storage_queue.sflz_notification_queue.id
     storage_system_topic = azurerm_eventgrid_system_topic.sflz_external_stage_topic.id
   }
@@ -26,6 +27,9 @@ output "integrations" {
       name      = azuread_service_principal.sflz_workload_identity_mta.display_name
     }
   }
+}
+output "resource_group" {
+  value = azurerm_resource_group.dataset
 }
 output "containers" {
   value = {

@@ -9,6 +9,11 @@ module "datasets" {
   dataset_key  = each.key
   project_name = local.project.name
   location     = local.config.projects.azhubs.spoke.rg.location
+  resource_group = {
+    name     = local.azure_sflz.resource_ids.resource_group_name
+    id       = local.azure_sflz.resource_ids.resource_group
+    location = local.config.projects.azhubs.spoke.rg.location
+  }
   names = {
     rg         = local.resource_names.az.adf_rg[each.key]
     adf        = local.resource_names.az.adf[each.key]

@@ -1,0 +1,8 @@
+models:
+  orchestration: auto
+instructions:
+  response: "Reply with exactly: Hello, world."
+orchestration:
+  budget:
+    seconds: 30
+    tokens: 16000

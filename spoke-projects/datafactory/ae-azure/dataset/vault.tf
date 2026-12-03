@@ -1,8 +1,8 @@
 # per-dataset vault in the team RG; engineers/analysts administer secrets
 resource "azurerm_key_vault" "this" {
   name                          = var.names.vault
-  location                      = azurerm_resource_group.this.location
-  resource_group_name           = azurerm_resource_group.this.name
+  location                      = var.resource_group.location
+  resource_group_name           = var.resource_group.name
   tenant_id                     = var.tenant_id
   sku_name                      = "standard"
   rbac_authorization_enabled    = true

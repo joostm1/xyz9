@@ -2,8 +2,8 @@
 # --- Azure landing surface ---
 resource "azurerm_storage_account" "sflz_external_stage" {
   name                            = local.resource_names.az.ext_stage
-  resource_group_name             = local.config.projects.azhubs.spoke.rg.name
-  location                        = local.config.projects.azhubs.spoke.rg.location
+  resource_group_name             = azurerm_resource_group.dataset.name
+  location                        = azurerm_resource_group.dataset.location
   allow_nested_items_to_be_public = false
   default_to_oauth_authentication = true
   account_kind                    = "StorageV2"
@@ -299,8 +299,8 @@ resource "terraform_data" "approve_sf_end_ext_stage_queue" {
 # system topic for the external stage storage account
 resource "azurerm_eventgrid_system_topic" "sflz_external_stage_topic" {
   name                = local.resource_names.az.storage_system_topic
-  resource_group_name = local.config.projects.azhubs.spoke.rg.name
-  location            = local.config.projects.azhubs.spoke.rg.location
+  resource_group_name = azurerm_resource_group.dataset.name
+  location            = azurerm_resource_group.dataset.location
   source_resource_id  = azurerm_storage_account.sflz_external_stage.id
   topic_type          = "microsoft.storage.storageaccounts"
   identity {
@@ -356,7 +356,7 @@ resource "azurerm_eventgrid_system_topic_event_subscription" "sflz_external_stag
   for_each              = azurerm_storage_container.layer
   name                  = "es-${each.value.name}"
   system_topic          = azurerm_eventgrid_system_topic.sflz_external_stage_topic.name
-  resource_group_name   = local.config.projects.azhubs.spoke.rg.name
+  resource_group_name   = azurerm_resource_group.dataset.name
   event_delivery_schema = "EventGridSchema" # Required by SF: https://docs.snowflake.com/en/user-guide/tables-external-azure#supported-accounts-apis-and-schemas
   delivery_identity {
     type = "SystemAssigned" # Use the identity of the topic to deliver the message

@@ -14,9 +14,9 @@ resource "snowflake_execute" "disable_internal_stage_public_access" {
 module "pe_internal_stage_blob" {
   source                      = "../../../../../catalog/terraform/modules/az/private_endpoint"
   private_connection_resource = local.privatelink["privatelink-internal-stage"]
-  location                    = local.config.projects.azhubs.spoke.rg.location
+  location                    = module.ext_stage.resource_group.location
   name                        = local.resource_names.az.int_stage_pe_blob
-  resource_group_name         = local.config.projects.azhubs.spoke.rg.name
+  resource_group_name         = module.ext_stage.resource_group.name
   sub_resources               = ["blob"]
   subnet_id                   = local.config.projects.azhubs.spoke.vnet.vn1.subnets.sn1.id
   dnszoneresourcegroup_id     = local.private_dns_rg_id
@@ -30,8 +30,8 @@ resource "snowflake_execute" "sflz_internal_stage_approve_private_link" {
 # --- Snowflake service PE in our VNet (approve at snowflake's end) ---
 resource "azurerm_private_endpoint" "pe_sflz_pvlinksvc" {
   name                          = local.resource_names.az.sf_pvlinksvc_pe
-  location                      = local.config.projects.azhubs.spoke.rg.location
-  resource_group_name           = local.config.projects.azhubs.spoke.rg.name
+  location                      = module.ext_stage.resource_group.location
+  resource_group_name           = module.ext_stage.resource_group.name
   subnet_id                     = local.config.projects.azhubs.spoke.vnet.vn1.subnets.sn1.id
   custom_network_interface_name = "${local.resource_names.az.sf_pvlinksvc_pe}-nic"
   private_service_connection {

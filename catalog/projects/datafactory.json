@@ -141,6 +141,10 @@
           "security": {
             "name": "SECURITY",
             "comment": "Security policy support objects"
+          },
+          "examples": {
+            "name": "EXAMPLES",
+            "comment": "Learning objects, including the hello-world Cortex Agent"
           }
         }
       },
