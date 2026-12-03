@@ -1,6 +1,3 @@
-variable "account" {
-  type = any
-}
 variable "config" {
   type = any
 }
@@ -10,38 +7,30 @@ variable "project" {
 variable "tenant_id" {
   type = string
 }
-variable "private_dns_rg_id" {
-  type = string
-}
 variable "entra_groups" {
   type = any
-}
-variable "client_p12" {
-  type      = string
-  sensitive = true
 }
 variable "resource_names" {
   type = any
 }
+variable "use_privatelink" {
+  type = bool
+}
 locals {
-  config             = var.config
-  project            = var.project
-  resource_names     = var.resource_names
-  private_dns_rg_id  = var.private_dns_rg_id
-  privatelink        = var.account.privatelink
-  privatelink_config = var.account.privatelink_config
-  ext_stage_blob_pe_connection = length(snowflake_execute.external_stage_private_endpoint.query_results) == 0 ? null : one([
-    for c in try(data.azapi_resource_list.get_sf_end_ext_stage_blob.output.connections, []) : c.name
-    if lower(try(c.private_endpoint_id, "")) == lower(snowflake_execute.external_stage_private_endpoint.query_results[0].snowflake_resource_id)
-  ])
-  ext_stage_queue_pe_connection = length(snowflake_execute.external_stage_queue_private_endpoint.query_results) == 0 ? null : one([
-    for c in try(data.azapi_resource_list.get_sf_end_ext_stage_queue.output.connections, []) : c.name
-    if lower(try(c.private_endpoint_id, "")) == lower(snowflake_execute.external_stage_queue_private_endpoint.query_results[0].snowflake_resource_id)
-  ])
+  config         = var.config
+  project        = var.project
+  resource_names = var.resource_names
+  ext_stage_blob_pe_connection = try(one([
+    for c in try(data.azapi_resource_list.get_sf_end_ext_stage_blob[0].output.connections, []) : c.name
+    if lower(try(c.private_endpoint_id, "")) == lower(snowflake_execute.external_stage_private_endpoint[0].query_results[0].snowflake_resource_id)
+  ]), null)
+  ext_stage_queue_pe_connection = try(one([
+    for c in try(data.azapi_resource_list.get_sf_end_ext_stage_queue[0].output.connections, []) : c.name
+    if lower(try(c.private_endpoint_id, "")) == lower(snowflake_execute.external_stage_queue_private_endpoint[0].query_results[0].snowflake_resource_id)
+  ]), null)
   storage_integration_client_id      = try(regex("client_id=([^&]+)", snowflake_storage_integration_azure.sflz.describe_output[0].consent_url)[0], null)
   notification_integration_client_id = try(snowflake_execute.notification_integration_azure[0].query_results[0].client_id, null)
-  openflow_privatelink_host          = trimsuffix(trimspace(replace(replace(try(local.privatelink["openflow-privatelink-url"], ""), "https://", ""), "http://", "")), ".${local.resource_names.snowflake.service_urls.private.svc}")
-  openflow_cname_name                = local.openflow_privatelink_host != "" ? local.openflow_privatelink_host : "${lower(var.account.identifier)}.openflow.${local.resource_names.snowflake.location_id.west-europe}"
+  notification_privatelink_clause    = var.use_privatelink ? "\nUSE_PRIVATELINK_ENDPOINT = ${local.ext_stage_queue_pe_connection != null ? "TRUE" : "FALSE"}" : ""
   sflz_storage_role_assignments = {
     storage_mta_principal_blob_contributor = {
       principal_id = azuread_service_principal.sflz_storage_mta.object_id

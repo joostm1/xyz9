@@ -110,6 +110,7 @@ locals {
   openflow_teams   = toset(distinct([for connection in local.sharepoint_connections : connection.dataset_key]))
   sharepoint_hosts = toset([for connection in local.sharepoint_connections : connection.host])
   scim_endpoint_id = try(snowflake_execute.snowflake_entraid_scim_endpoint[0].query_results[0].scim_endpoint_id, null)
+  landing_zone     = one(concat(module.ext_stage_privatelink, module.ext_stage_public))
 }
 # Reject a dataset whose `snowflake_account` is missing or not a key of `snowflake.accounts`
 resource "terraform_data" "dataset_snowflake_account" {

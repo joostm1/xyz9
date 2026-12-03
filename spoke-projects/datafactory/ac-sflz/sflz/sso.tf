@@ -147,6 +147,7 @@ resource "snowflake_account_parameter" "enable_identifier_first_login" {
 }
 # Entra app `Snowflake <account> SAML SSO Private Link` for the privatelink account URL
 resource "azuread_application" "snowflake_entraid_sso_app_privatelink" {
+  count           = var.account.cloud_platform == "azure" ? 1 : 0
   display_name    = "Snowflake ${lower(var.account.identifier)} SAML SSO Private Link"
   description     = "Snowflake ${lower(var.account.identifier)} SAML SSO for the privatelink account URL"
   template_id     = data.azuread_application_template.snowflake_entra_sso.id
@@ -183,7 +184,8 @@ resource "azuread_application" "snowflake_entraid_sso_app_privatelink" {
   }
 }
 resource "azuread_service_principal" "snowflake_entraid_sso_principal_privatelink" {
-  client_id                    = azuread_application.snowflake_entraid_sso_app_privatelink.client_id
+  count                        = var.account.cloud_platform == "azure" ? 1 : 0
+  client_id                    = azuread_application.snowflake_entraid_sso_app_privatelink[0].client_id
   owners                       = toset([local.config.projects.azhubs.owner_user.object_id, local.config.projects.azhubs.client.service_principal.object_id])
   use_existing                 = true
   app_role_assignment_required = true
@@ -195,7 +197,8 @@ resource "azuread_service_principal" "snowflake_entraid_sso_principal_privatelin
   login_url                     = local.sso_private_url
 }
 resource "azuread_service_principal_token_signing_certificate" "snowflake_entraid_sso_cert_privatelink" {
-  service_principal_id = azuread_service_principal.snowflake_entraid_sso_principal_privatelink.id
+  count                = var.account.cloud_platform == "azure" ? 1 : 0
+  service_principal_id = azuread_service_principal.snowflake_entraid_sso_principal_privatelink[0].id
   display_name         = "CN=snowflake-entraid-sso-privatelink-cert"
   end_date             = time_offset.snowflake_entraid_sso_cert_end.rfc3339
   lifecycle {
@@ -205,30 +208,33 @@ resource "azuread_service_principal_token_signing_certificate" "snowflake_entrai
   }
 }
 resource "azuread_app_role_assignment" "snowflake_entraid_sso_app_roles_privatelink" {
-  for_each            = module.project_roles.by_key
+  for_each            = var.account.cloud_platform == "azure" ? module.project_roles.by_key : {}
   principal_object_id = var.entra_groups[each.key].object_id
   app_role_id         = random_uuid.project_roles[each.key].id
-  resource_object_id  = azuread_service_principal.snowflake_entraid_sso_principal_privatelink.object_id
+  resource_object_id  = azuread_service_principal.snowflake_entraid_sso_principal_privatelink[0].object_id
 }
 # Assign `datafactory-owners` the `platform-admin` app role on the privatelink app
 resource "azuread_app_role_assignment" "snowflake_entraid_sso_owner_privatelink" {
+  count               = var.account.cloud_platform == "azure" ? 1 : 0
   principal_object_id = data.azuread_group.project_owner.object_id
   app_role_id         = random_uuid.project_roles["platform-admin"].id
-  resource_object_id  = azuread_service_principal.snowflake_entraid_sso_principal_privatelink.object_id
+  resource_object_id  = azuread_service_principal.snowflake_entraid_sso_principal_privatelink[0].object_id
 }
 resource "azuread_service_principal_claims_mapping_policy_assignment" "snowflake_entraid_sso_issuer_privatelink" {
+  count                    = var.account.cloud_platform == "azure" ? 1 : 0
   claims_mapping_policy_id = azuread_claims_mapping_policy.snowflake_entraid_sso_issuer.id
-  service_principal_id     = azuread_service_principal.snowflake_entraid_sso_principal_privatelink.id
+  service_principal_id     = azuread_service_principal.snowflake_entraid_sso_principal_privatelink[0].id
   depends_on               = [azuread_service_principal_token_signing_certificate.snowflake_entraid_sso_cert_privatelink]
 }
 # Snowflake integration `INT_SECURITY_SAML_SSO_PRIVATELINK` for the privatelink ACS and issuer URLs
 resource "snowflake_saml2_integration" "snowflake_entraid_sso_integration_privatelink" {
+  count                               = var.account.cloud_platform == "azure" ? 1 : 0
   name                                = local.resource_names.snowflake.sso_integration_privatelink
   enabled                             = "true"
   saml2_provider                      = "CUSTOM"
-  saml2_issuer                        = "https://sts.windows.net/${var.tenant_id}/${azuread_application.snowflake_entraid_sso_app_privatelink.client_id}"
+  saml2_issuer                        = "https://sts.windows.net/${var.tenant_id}/${azuread_application.snowflake_entraid_sso_app_privatelink[0].client_id}"
   saml2_sso_url                       = "https://login.microsoftonline.com/${var.tenant_id}/saml2"
-  saml2_x509_cert                     = azuread_service_principal_token_signing_certificate.snowflake_entraid_sso_cert_privatelink.value
+  saml2_x509_cert                     = azuread_service_principal_token_signing_certificate.snowflake_entraid_sso_cert_privatelink[0].value
   saml2_sp_initiated_login_page_label = "SAML SSO Private Link"
   saml2_enable_sp_initiated           = "true"
   saml2_requested_nameid_format       = "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"

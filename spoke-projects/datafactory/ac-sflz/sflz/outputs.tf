@@ -7,23 +7,23 @@ output "landing_zone" {
     organization_name = var.account.organization_name
     account_name      = var.account.account_name
     resource_names    = local.resource_names
-    resource_ids      = one(module.azure[*].resource_ids)
+    resource_ids      = local.landing_zone.resource_ids
     platform = {
       database   = snowflake_database.platform_db.name
       warehouse  = snowflake_warehouse.platform.name
       adf_role   = snowflake_account_role.platform_adf.name
       subnet_ids = var.account.cloud_platform == "azure" ? data.snowflake_system_get_snowflake_platform_info.platform_info.azure_vnet_subnet_ids : data.snowflake_system_get_snowflake_platform_info.platform_info.aws_vpc_ids
     }
-    integrations = one(module.azure[*].integrations)
+    integrations = local.landing_zone.integrations
     sso = {
       saml_app_id                    = azuread_application.snowflake_entraid_sso_app.client_id
       saml_app_name                  = azuread_application.snowflake_entraid_sso_app.display_name
       saml_app_object_id             = azuread_application.snowflake_entraid_sso_app.object_id
       saml_principal_id              = azuread_service_principal.snowflake_entraid_sso_principal.object_id
-      saml_privatelink_app_id        = azuread_application.snowflake_entraid_sso_app_privatelink.client_id
-      saml_privatelink_app_name      = azuread_application.snowflake_entraid_sso_app_privatelink.display_name
-      saml_privatelink_app_object_id = azuread_application.snowflake_entraid_sso_app_privatelink.object_id
-      saml_privatelink_principal_id  = azuread_service_principal.snowflake_entraid_sso_principal_privatelink.object_id
+      saml_privatelink_app_id        = try(azuread_application.snowflake_entraid_sso_app_privatelink[0].client_id, null)
+      saml_privatelink_app_name      = try(azuread_application.snowflake_entraid_sso_app_privatelink[0].display_name, null)
+      saml_privatelink_app_object_id = try(azuread_application.snowflake_entraid_sso_app_privatelink[0].object_id, null)
+      saml_privatelink_principal_id  = try(azuread_service_principal.snowflake_entraid_sso_principal_privatelink[0].object_id, null)
     }
     scim = {
       scim_integration_name       = snowflake_scim_integration.snowflake_entraid_scim.name
@@ -34,7 +34,7 @@ output "landing_zone" {
       service_user_login_name     = local.resource_names.snowflake.scim_service_user
       provisioner_role            = local.resource_names.snowflake.scim_provisioner_role
     }
-    containers = one(module.azure[*].containers)
+    containers = local.landing_zone.containers
     git_dbt = {
       api_integration = snowflake_execute.git_dbt_api_integration.query_results[0].name
       entra_client_id = azuread_application.git_azdo.client_id

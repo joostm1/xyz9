@@ -13,9 +13,12 @@ resource "azurerm_storage_account" "sflz_external_stage" {
   min_tls_version                 = "TLS1_2"
   public_network_access           = "Enabled"
   shared_access_key_enabled       = false # defaults to true, shocking
-  network_rules {
-    default_action = "Deny"
-    bypass         = ["AzureServices"] # required for event grid system topic to send messages to the storage queue
+  dynamic "network_rules" {
+    for_each = var.use_privatelink ? [1] : []
+    content {
+      default_action = "Deny"
+      bypass         = ["AzureServices"] # required for event grid system topic to send messages to the storage queue
+    }
   }
   blob_properties {
     versioning_enabled = true
@@ -50,7 +53,7 @@ resource "snowflake_storage_integration_azure" "sflz" {
   enabled                   = true
   azure_tenant_id           = var.tenant_id
   storage_allowed_locations = [for c in azurerm_storage_container.layer : "azure://${azurerm_storage_account.sflz_external_stage.name}.blob.core.windows.net/${c.name}"]
-  use_privatelink_endpoint  = local.ext_stage_blob_pe_connection != null ? "true" : "false"
+  use_privatelink_endpoint  = var.use_privatelink ? (local.ext_stage_blob_pe_connection != null ? "true" : "false") : null
   depends_on                = [terraform_data.approve_sf_end_ext_stage_blob]
   provider                  = snowflake.accountadmin
 }
@@ -69,6 +72,7 @@ resource "azuread_service_principal" "sflz_storage_mta" {
 # GET_PRIVATELINK_ENDPOINTS_INFO returns a JSON array of stringified endpoint objects
 # DISCONNECTED cannot be repaired in place. Deprovision it; Snowflake blocks a replacement for 7 days.
 resource "snowflake_execute" "external_stage_private_endpoint" {
+  count    = var.use_privatelink ? 1 : 0
   execute  = <<-EOT
     EXECUTE IMMEDIATE $$
     DECLARE
@@ -154,12 +158,14 @@ resource "snowflake_execute" "external_stage_private_endpoint" {
 }
 # Azure lists the private endpoint connection after Snowflake returns its id
 resource "time_sleep" "wait_for_ext_stage_blob_pe" {
+  count           = var.use_privatelink ? 1 : 0
   create_duration = "60s"
   triggers = {
-    private_endpoint_id = try(snowflake_execute.external_stage_private_endpoint.query_results[0].snowflake_resource_id, "none")
+    private_endpoint_id = try(snowflake_execute.external_stage_private_endpoint[0].query_results[0].snowflake_resource_id, "none")
   }
 }
 data "azapi_resource_list" "get_sf_end_ext_stage_blob" {
+  count     = var.use_privatelink ? 1 : 0
   type      = "Microsoft.Storage/storageAccounts/privateEndpointConnections@2023-05-01"
   parent_id = azurerm_storage_account.sflz_external_stage.id
   response_export_values = {
@@ -169,7 +175,8 @@ data "azapi_resource_list" "get_sf_end_ext_stage_blob" {
 }
 # Approve the blob connection when Azure has registered it. A disconnected endpoint stays queued for 7 days, so this is a no-op until then.
 resource "terraform_data" "approve_sf_end_ext_stage_blob" {
-  triggers_replace = [try(snowflake_execute.external_stage_private_endpoint.query_results[0].snowflake_resource_id, "none")]
+  count            = var.use_privatelink ? 1 : 0
+  triggers_replace = [try(snowflake_execute.external_stage_private_endpoint[0].query_results[0].snowflake_resource_id, "none")]
   provisioner "local-exec" {
     command = local.ext_stage_blob_pe_connection == null ? "true" : <<-EOT
       az rest --method put --url "https://management.azure.com${azurerm_storage_account.sflz_external_stage.id}/privateEndpointConnections/${local.ext_stage_blob_pe_connection}?api-version=2023-05-01" --body '{"properties":{"privateLinkServiceConnectionState":{"status":"Approved","description":"Snowflake privatelink at snowflake end (blob)"}}}'
@@ -179,6 +186,7 @@ resource "terraform_data" "approve_sf_end_ext_stage_blob" {
 # --- notification path: queue PE at snowflake's end, then Event Grid + notification integration ---
 # provision fails on trial accounts (502055); upgrade billing in Snowsight first
 resource "snowflake_execute" "external_stage_queue_private_endpoint" {
+  count    = var.use_privatelink ? 1 : 0
   execute  = <<-EOT
     EXECUTE IMMEDIATE $$
     DECLARE
@@ -263,12 +271,14 @@ resource "snowflake_execute" "external_stage_queue_private_endpoint" {
   provider = snowflake.accountadmin
 }
 resource "time_sleep" "wait_for_ext_stage_queue_pe" {
+  count           = var.use_privatelink ? 1 : 0
   create_duration = "60s"
   triggers = {
-    private_endpoint_id = try(snowflake_execute.external_stage_queue_private_endpoint.query_results[0].snowflake_resource_id, "none")
+    private_endpoint_id = try(snowflake_execute.external_stage_queue_private_endpoint[0].query_results[0].snowflake_resource_id, "none")
   }
 }
 data "azapi_resource_list" "get_sf_end_ext_stage_queue" {
+  count     = var.use_privatelink ? 1 : 0
   type      = "Microsoft.Storage/storageAccounts/privateEndpointConnections@2023-05-01"
   parent_id = azurerm_storage_account.sflz_external_stage.id
   response_export_values = {
@@ -278,7 +288,8 @@ data "azapi_resource_list" "get_sf_end_ext_stage_queue" {
 }
 # Approve the queue connection when Azure has registered it. A disconnected endpoint stays queued for 7 days, so this is a no-op until then.
 resource "terraform_data" "approve_sf_end_ext_stage_queue" {
-  triggers_replace = [try(snowflake_execute.external_stage_queue_private_endpoint.query_results[0].snowflake_resource_id, "none")]
+  count            = var.use_privatelink ? 1 : 0
+  triggers_replace = [try(snowflake_execute.external_stage_queue_private_endpoint[0].query_results[0].snowflake_resource_id, "none")]
   provisioner "local-exec" {
     command = local.ext_stage_queue_pe_connection == null ? "true" : <<-EOT
       az rest --method put --url "https://management.azure.com${azurerm_storage_account.sflz_external_stage.id}/privateEndpointConnections/${local.ext_stage_queue_pe_connection}?api-version=2023-05-01" --body '{"properties":{"privateLinkServiceConnectionState":{"status":"Approved","description":"Snowflake privatelink at snowflake end (queue)"}}}'
@@ -305,8 +316,7 @@ resource "snowflake_execute" "notification_integration_azure" {
     ENABLED = TRUE
     NOTIFICATION_PROVIDER = AZURE_STORAGE_QUEUE
     AZURE_TENANT_ID = '${var.tenant_id}'
-    AZURE_STORAGE_QUEUE_PRIMARY_URI = 'https://${azurerm_storage_account.sflz_external_stage.name}.queue.core.windows.net/${azurerm_storage_queue.sflz_notification_queue.name}'
-    USE_PRIVATELINK_ENDPOINT = ${local.ext_stage_queue_pe_connection != null ? "TRUE" : "FALSE"}
+    AZURE_STORAGE_QUEUE_PRIMARY_URI = 'https://${azurerm_storage_account.sflz_external_stage.name}.queue.core.windows.net/${azurerm_storage_queue.sflz_notification_queue.name}'${local.notification_privatelink_clause}
   EOT
   revert     = <<-EOT
     DROP NOTIFICATION INTEGRATION IF EXISTS ${local.resource_names.snowflake.notification_integration}
@@ -365,7 +375,8 @@ resource "azurerm_eventgrid_system_topic_event_subscription" "sflz_external_stag
 #  https://docs.snowflake.com/en/user-guide/workload-identity-federation#authenticate-to-snowflake-using-microsoft-idp-and-a-snowflake-python-driver
 # no owners: backing app is not in this tenant, so Application.ReadWrite.OwnedBy rejects them on create
 resource "azuread_service_principal" "sflz_workload_identity_mta" {
-  client_id = "fd3f753b-eed3-462c-b6a7-a4b5bb650aad"
+  client_id    = "fd3f753b-eed3-462c-b6a7-a4b5bb650aad"
+  use_existing = var.use_privatelink ? null : true
   feature_tags {
     enterprise = true
   }

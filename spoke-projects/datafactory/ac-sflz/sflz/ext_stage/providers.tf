@@ -16,8 +16,5 @@ terraform {
     time = {
       source = "hashicorp/time"
     }
-    external = {
-      source = "hashicorp/external"
-    }
   }
 }
