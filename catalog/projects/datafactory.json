@@ -161,6 +161,14 @@
         }
       }
     },
+    "account_roles": {
+      "ACCOUNTADMIN": {
+        "parent_role_key": "platform-admin"
+      },
+      "SYSADMIN": {
+        "parent_role_key": "platform-engineer"
+      }
+    },
     "datasets": {
       "resource_monitors": {
         "default": {

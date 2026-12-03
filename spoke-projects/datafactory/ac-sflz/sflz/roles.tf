@@ -15,6 +15,13 @@ resource "snowflake_grant_account_role" "project_roles" {
   provider         = snowflake.securityadmin
   depends_on       = [azuread_synchronization_job.snowflake_entraid_scim]
 }
+# Grant `ACCOUNTADMIN` to `PLATFORM_ADMIN` and `SYSADMIN` to `PLATFORM_ENGINEER` so the Entra platform roles inherit them
+resource "snowflake_grant_account_role" "account_roles" {
+  for_each         = local.config.snowflake.account_roles
+  role_name        = each.key
+  parent_role_name = snowflake_account_role.project_roles[each.value.parent_role_key].name
+  provider         = snowflake.accountadmin
+}
 # dataset roles for this account may read this account's identifier secret
 resource "azurerm_role_assignment" "dataset_roles_account_identifier" {
   for_each = {
