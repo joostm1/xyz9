@@ -1,8 +1,8 @@
 # Entra SAML app + Snowflake SAML security integration for interactive login.
 # Public and privatelink each need their own app and integration: Entra appends that app's client id to the issuer, and identifier-first login lets both stay enabled.
 locals {
-  sso_public_url  = "https://${lower(var.account.identifier)}.${local.resource_names.snowflake.service_urls.public.svc}"
-  sso_private_url = "https://${lower(var.account.identifier)}.${local.resource_names.snowflake.service_urls.private.svc}"
+  sso_public_url  = "https://${lower(var.account.identifier)}.${local.snowflake_account_public_zone}"
+  sso_private_url = "https://${lower(var.account.identifier)}.${local.privatelink_account_zone}"
 }
 resource "random_uuid" "project_roles" {
   for_each = module.project_roles.by_key

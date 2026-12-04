@@ -29,4 +29,10 @@ locals {
   private_dns_rg_id  = var.private_dns_rg_id
   privatelink        = var.account.privatelink
   privatelink_config = var.account.privatelink_config
+  # `privatelink-account-url` host, scheme stripped, so it matches a `<name>.<zone>` entry of `privatelink_config`.
+  privatelink_account_host = trimsuffix(replace(replace(local.privatelink["privatelink-account-url"], "https://", ""), "http://", ""), ".")
+  privatelink_account_zone = one([
+    for zone in keys(local.privatelink_config) : zone
+    if endswith(local.privatelink_account_host, ".${zone}")
+  ])
 }

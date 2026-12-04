@@ -42,7 +42,7 @@ resource "azurerm_private_endpoint" "pe_sflz_pvlinksvc" {
   }
   private_dns_zone_group {
     name                 = "${local.resource_names.az.sf_pvlinksvc_pe}-pdnszg"
-    private_dns_zone_ids = ["${local.private_dns_rg_id}/providers/Microsoft.Network/privateDnsZones/privatelink.snowflakecomputing.com"]
+    private_dns_zone_ids = ["${local.private_dns_rg_id}/providers/Microsoft.Network/privateDnsZones/${local.privatelink_account_zone}"]
   }
 }
 # get an access token for the snowflake private link approval call

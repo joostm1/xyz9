@@ -25,7 +25,7 @@ locals {
   org_folder = "../../catalog"
   org        = jsondecode(file("${local.org_folder}/org.json"))
   project    = jsondecode(file("${local.org_folder}/projects/${var.project_name}.json"))
-  config = data.terraform_remote_state.aa_foundation.outputs.config
+  config     = data.terraform_remote_state.aa_foundation.outputs.config
   # rg, vault, and groups are created by am-foundation
   project_view = merge(local.config, data.terraform_remote_state.am_foundation.outputs.config.roots["am-foundation"])
   # office sites are owned by the datacenter project seed

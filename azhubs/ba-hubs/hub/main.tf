@@ -262,9 +262,9 @@ data "cloudinit_config" "nvapost" {
   }
 }
 resource "azurerm_linux_virtual_machine" "nva" {
-  name                            = "r${var.hub.name}"
-  resource_group_name             = azurerm_resource_group.rghub.name
-  location                        = azurerm_resource_group.rghub.location
+  name                = "r${var.hub.name}"
+  resource_group_name = azurerm_resource_group.rghub.name
+  location            = azurerm_resource_group.rghub.location
   # B2s is NotAvailableForSubscription in CentralIndia; B2ls_v2 is the 2 vCPU, 4 GiB Bsv2 size
   size                            = "Standard_B2ls_v2"
   admin_username                  = var.hub.name
