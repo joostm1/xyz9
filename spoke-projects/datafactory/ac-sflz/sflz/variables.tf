@@ -81,15 +81,7 @@ locals {
       }
     }
   }
-  # `privatelink-account-url` host from ab-sfbootstrap, scheme stripped, so it matches a `<name>.<zone>` entry of `privatelink_config`.
-  privatelink_account_host = trimsuffix(replace(replace(var.account.privatelink["privatelink-account-url"], "https://", ""), "http://", ""), ".")
-  # Zone key of `privatelink_config` that owns that host. Public account URLs drop the `privatelink.` prefix.
-  privatelink_account_zone = one([
-    for zone in keys(var.account.privatelink_config) : zone
-    if endswith(local.privatelink_account_host, ".${zone}")
-  ])
-  snowflake_account_public_zone = trimprefix(local.privatelink_account_zone, "privatelink.")
-  openflow_enabled              = var.account.name == "az1"
+  openflow_enabled = var.account.name == "az1"
   # One entry per dataset sharepoint connection, keyed `nyt.policies`
   sharepoint_connections = local.openflow_enabled ? {
     for connection in flatten([

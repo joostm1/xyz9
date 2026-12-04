@@ -64,10 +64,7 @@ resource "snowflake_storage_integration_azure" "sflz" {
 resource "azuread_service_principal" "sflz_storage_mta" {
   count     = length(snowflake_storage_integration_azure.sflz)
   client_id = local.storage_integration_client_id
-  owners = toset([
-    local.config.projects.azhubs.owner_user.object_id,
-    local.config.projects.azhubs.client.service_principal.object_id,
-  ])
+  owners    = toset(local.config.projects.azhubs.owner_object_ids)
   lifecycle {
     ignore_changes = [owners] # owner app cannot mutate multi-tenant Snowflake SPs
   }
@@ -339,10 +336,7 @@ resource "snowflake_execute" "notification_integration_azure" {
 resource "azuread_service_principal" "sflz_notification_mta" {
   count     = 1
   client_id = local.notification_integration_client_id
-  owners = toset([
-    local.config.projects.azhubs.owner_user.object_id,
-    local.config.projects.azhubs.client.service_principal.object_id,
-  ])
+  owners    = toset(local.config.projects.azhubs.owner_object_ids)
   lifecycle {
     ignore_changes = [owners] # owner app cannot mutate multi-tenant Snowflake SPs
   }

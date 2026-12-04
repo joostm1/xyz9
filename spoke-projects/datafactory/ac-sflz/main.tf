@@ -76,7 +76,7 @@ resource "azuread_group" "project_roles" {
   for_each         = module.project_roles.by_key
   display_name     = "sg-${var.project_name}-${each.value.name}"
   description      = "security group for the ${each.value.name} role in the snowflake account"
-  owners           = toset([local.config.projects.azhubs.owner_user.object_id, local.config.projects.azhubs.client.service_principal.object_id])
+  owners           = toset(local.config.projects.azhubs.owner_object_ids)
   security_enabled = true
 }
 

@@ -16,18 +16,6 @@ data "azurerm_key_vault_certificate_data" "datacenter_cacert" {
   provider     = azurerm.corp
 }
 # our predecessor
-data "terraform_remote_state" "am_foundation" {
-  backend = "azurerm"
-  config = {
-    resource_group_name  = var.resource_group_name
-    storage_account_name = var.storage_account_name
-    container_name       = var.project_name
-    key                  = "am-foundation.tfstate"
-    use_azuread_auth     = true
-    tenant_id            = var.tenant_id
-    subscription_id      = split("/", var.corp_vault_id)[2]
-  }
-}
 data "terraform_remote_state" "ba_hubs" {
   backend = "azurerm"
   config = {

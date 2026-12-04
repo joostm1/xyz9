@@ -20,9 +20,16 @@ resource "snowflake_grant_account_role" "adf_ingest" {
   user_name = snowflake_service_user.adf.name
   provider  = snowflake.securityadmin
 }
+# Store the dataset ADF private key in `kv-xyz9-datafactory` as `<dataset>-snowflake-adf-key`
 resource "azurerm_key_vault_secret" "adf_key" {
-  name         = "snowflake-adf-key"
+  name         = "${var.dataset_key}-snowflake-adf-key"
   value        = tls_private_key.adf.private_key_pem_pkcs8
-  key_vault_id = azurerm_key_vault.this.id
-  depends_on   = [azurerm_role_assignment.owner_app]
+  key_vault_id = var.project_vault_id
+}
+# Grant `adf-${dataset}` Key Vault Secrets User on `<dataset>-snowflake-adf-key`
+resource "azurerm_role_assignment" "adf_key" {
+  scope                = azurerm_key_vault_secret.adf_key.resource_versionless_id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = module.adf.principal_id
+  principal_type       = "ServicePrincipal"
 }

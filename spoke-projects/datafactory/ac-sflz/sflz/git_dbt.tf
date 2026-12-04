@@ -28,7 +28,7 @@ data "azuread_service_principal" "azuredevops" {
 resource "azuread_application" "git_azdo" {
   display_name     = "Snowflake ${lower(var.account.identifier)} Git Azure DevOps"
   description      = "OAuth client for Snowsight Git workspaces on this Snowflake account."
-  owners           = toset([local.config.projects.azhubs.owner_user.object_id, local.config.projects.azhubs.client.service_principal.object_id])
+  owners           = toset(local.config.projects.azhubs.owner_object_ids)
   sign_in_audience = "AzureADMyOrg"
   web {
     redirect_uris = [local.git_oauth_redirect_uri]
@@ -52,7 +52,7 @@ resource "azuread_application" "git_azdo" {
 }
 resource "azuread_service_principal" "git_azdo" {
   client_id = azuread_application.git_azdo.client_id
-  owners    = toset([local.config.projects.azhubs.owner_user.object_id, local.config.projects.azhubs.client.service_principal.object_id])
+  owners    = toset(local.config.projects.azhubs.owner_object_ids)
 }
 # Grant admin consent for `vso.code_write` and `vso.packaging_write` so Snowsight users can authorize Azure DevOps
 resource "azuread_service_principal_delegated_permission_grant" "git_azdo" {

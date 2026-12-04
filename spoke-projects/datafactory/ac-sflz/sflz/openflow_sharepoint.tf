@@ -8,7 +8,7 @@ resource "azuread_application" "openflow_sharepoint" {
   for_each     = local.openflow_teams
   display_name = "Snowflake ${lower(var.account.identifier)} Openflow ${each.key}"
   description  = "Microsoft Graph app for Openflow SharePoint on dataset ${each.key}. Grant read only on the sites in that dataset's sharepoint map."
-  owners       = toset([local.config.projects.azhubs.owner_user.object_id, local.config.projects.azhubs.client.service_principal.object_id])
+  owners       = toset(local.config.projects.azhubs.owner_object_ids)
   required_resource_access {
     resource_app_id = data.azuread_service_principal.msgraph[0].client_id
     resource_access {
@@ -20,7 +20,7 @@ resource "azuread_application" "openflow_sharepoint" {
 resource "azuread_service_principal" "openflow_sharepoint" {
   for_each  = local.openflow_teams
   client_id = azuread_application.openflow_sharepoint[each.key].client_id
-  owners    = toset([local.config.projects.azhubs.owner_user.object_id, local.config.projects.azhubs.client.service_principal.object_id])
+  owners    = toset(local.config.projects.azhubs.owner_object_ids)
 }
 resource "azuread_app_role_assignment" "openflow_sharepoint_sites_selected" {
   for_each            = local.openflow_teams

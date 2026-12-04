@@ -45,13 +45,6 @@ resource "azurerm_role_assignment" "project_vault" {
   principal_id         = azurerm_data_factory.this.identity[0].principal_id
   principal_type       = "ServicePrincipal"
 }
-resource "azurerm_role_assignment" "dataset_vault" {
-  count                = var.kind == "dataset" ? 1 : 0
-  scope                = var.dataset.dataset_vault_id
-  role_definition_name = "Key Vault Secrets User"
-  principal_id         = azurerm_data_factory.this.identity[0].principal_id
-  principal_type       = "ServicePrincipal"
-}
 # factory MI needs Contributor on the shared IR before the linked IR can be created
 resource "azurerm_role_assignment" "shir_contributor" {
   count                = var.kind == "dataset" ? 1 : 0

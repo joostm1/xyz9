@@ -32,10 +32,9 @@ locals {
     for key, dataset in local.config.scopes.datasets : key => dataset
     if dataset.snowflake_account == local.azure_snowflake.name
   }
-  azure_snowflake = local.config.snowflake.accounts["az1"]
-  azure_sflz      = local.config.roots["ac-sflz"].accounts["az1"]
-  # private DNS zones are in the same resource group as kv-xyz9-azhubs
-  private_dns_rg_id = regex("^/subscriptions/[^/]+/resourceGroups/[^/]+", local.config.projects.azhubs.vault.id)
+  azure_snowflake   = local.config.snowflake.accounts["az1"]
+  azure_sflz        = local.config.roots["ac-sflz"].accounts["az1"]
+  private_dns_rg_id = local.config.projects.azhubs.hub.rg.id
   resource_names = {
     az = {
       shir_host_adf = "adf-${local.org.name}-${local.project.name}"
@@ -48,9 +47,6 @@ locals {
       }
       adf_rg = {
         for dataset_key in keys(local.datasets) : dataset_key => "rg-${local.project.name}-${dataset_key}"
-      }
-      dataset_vault = {
-        for dataset_key in keys(local.datasets) : dataset_key => "kv-${local.org.name}-${dataset_key}"
       }
       adf_pe = {
         for dataset_key in keys(local.datasets) : dataset_key => "pe-adf-${dataset_key}"

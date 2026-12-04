@@ -16,7 +16,10 @@ output "config" {
         }
       }
     }
-    hub = var.hub.config
+    # `rg-azhubs` holds the private DNS zones. Spoke roots read it as `projects.azhubs.hub.rg.id`.
+    hub = merge(var.hub.config, {
+      rg = var.project.rg
+    })
     subscription = {
       id   = data.azurerm_subscription.current.subscription_id
       name = data.azurerm_subscription.current.display_name
@@ -31,6 +34,11 @@ output "config" {
     owner_user = {
       object_id = data.azuread_user.owner.object_id
     }
+    # Spoke app owners: the project owner and the spoke client principal
+    owner_object_ids = [
+      data.azuread_user.owner.object_id,
+      azuread_service_principal.client.object_id,
+    ]
     client = {
       application = {
         client_id = azuread_application.client.client_id

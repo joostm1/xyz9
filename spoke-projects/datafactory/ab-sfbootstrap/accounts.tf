@@ -43,18 +43,24 @@ locals {
   )
   account_bootstrap = {
     az1 = {
-      provisioner_user   = module.snowflake_account_az1.provisioner_user
-      scim_user          = module.snowflake_account_az1.scim_user
-      scim_role          = module.snowflake_account_az1.scim_role
-      privatelink        = module.snowflake_account_az1.privatelink
-      privatelink_config = module.snowflake_account_az1.privatelink_config
+      provisioner_user              = module.snowflake_account_az1.provisioner_user
+      scim_user                     = module.snowflake_account_az1.scim_user
+      scim_role                     = module.snowflake_account_az1.scim_role
+      privatelink                   = module.snowflake_account_az1.privatelink
+      privatelink_config            = module.snowflake_account_az1.privatelink_config
+      privatelink_account_host      = module.snowflake_account_az1.privatelink_account_host
+      privatelink_account_zone      = module.snowflake_account_az1.privatelink_account_zone
+      snowflake_account_public_zone = module.snowflake_account_az1.snowflake_account_public_zone
     }
     aw1 = {
-      provisioner_user   = module.snowflake_account_aw1.provisioner_user
-      scim_user          = module.snowflake_account_aw1.scim_user
-      scim_role          = module.snowflake_account_aw1.scim_role
-      privatelink        = module.snowflake_account_aw1.privatelink
-      privatelink_config = module.snowflake_account_aw1.privatelink_config
+      provisioner_user              = module.snowflake_account_aw1.provisioner_user
+      scim_user                     = module.snowflake_account_aw1.scim_user
+      scim_role                     = module.snowflake_account_aw1.scim_role
+      privatelink                   = module.snowflake_account_aw1.privatelink
+      privatelink_config            = module.snowflake_account_aw1.privatelink_config
+      privatelink_account_host      = module.snowflake_account_aw1.privatelink_account_host
+      privatelink_account_zone      = module.snowflake_account_aw1.privatelink_account_zone
+      snowflake_account_public_zone = module.snowflake_account_aw1.snowflake_account_public_zone
     }
   }
   published_accounts = {
@@ -77,8 +83,11 @@ locals {
         provisioner_role = local.account_bootstrap[name].scim_role
         pat_secret_name  = local.account_secret_names[name].scim_pat
       }
-      privatelink        = local.account_bootstrap[name].privatelink
-      privatelink_config = local.account_bootstrap[name].privatelink_config
+      privatelink                   = local.account_bootstrap[name].privatelink
+      privatelink_config            = local.account_bootstrap[name].privatelink_config
+      privatelink_account_host      = local.account_bootstrap[name].privatelink_account_host
+      privatelink_account_zone      = local.account_bootstrap[name].privatelink_account_zone
+      snowflake_account_public_zone = local.account_bootstrap[name].snowflake_account_public_zone
     })
   }
 }

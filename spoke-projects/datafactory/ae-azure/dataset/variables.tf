@@ -18,19 +18,12 @@ variable "names" {
   type = object({
     rg         = string
     adf        = string
-    vault      = string
     adf_pe     = string
     adf_deploy = string
     shir_ir    = string
   })
 }
 variable "tenant_id" {
-  type = string
-}
-variable "owner_app_object_id" {
-  type = string
-}
-variable "owner_group_object_id" {
   type = string
 }
 variable "subscription" {
@@ -41,9 +34,6 @@ variable "subscription" {
 }
 variable "subnet_id" {
   type = string
-}
-variable "role_admin_object_ids" {
-  type = map(string)
 }
 variable "shir_ir_id" {
   type = string
@@ -61,6 +51,9 @@ variable "devops" {
   })
 }
 variable "project_vault_uri" {
+  type = string
+}
+variable "project_vault_id" {
   type = string
 }
 variable "account_identifier_privatelink_secret_name" {

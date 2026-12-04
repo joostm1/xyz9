@@ -1,4 +1,4 @@
-# Entra groups from ac-sflz; platform keys are enumerator keys, dataset keys drop the dataset- prefix
+# Entra groups from ac-sflz; role keys match the scope enumerator keys
 # dataset-nyt-engineer + git { all = read, own.adf = contribute, own.dbt = contribute } + repos nyt.adf/nyt.dbt/knmi.adf/knmi.dbt/shared/datafactory.adf
 # → dataset-nyt-engineer:all (project-level read), dataset-nyt-engineer:own.adf:nyt.adf and dataset-nyt-engineer:own.dbt:nyt.dbt (contribute)
 locals {
@@ -7,7 +7,7 @@ locals {
     for key, entry in module.project_roles.by_key : key => {
       key         = key
       dataset_key = length(entry.path) > 1 ? entry.path[1] : null
-      entra       = local.entra_roles[entry.normalized_path[0] == "platform" ? key : trimprefix(key, "dataset-")]
+      entra       = local.entra_roles[key]
       set         = local.project.devops.permission_sets[local.project.devops.role_permission_sets[entry.normalized_path[0]][entry.role]]
     }
   }

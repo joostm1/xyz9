@@ -12,7 +12,7 @@ output "config" {
           }
           datasets = merge([
             for dataset_key, dataset in local.config.scopes.datasets : {
-              for role in dataset.roles : "${dataset_key}-${role}" => {
+              for role in dataset.roles : "dataset-${dataset_key}-${role}" => {
                 dataset_key  = dataset_key
                 role         = role
                 object_id    = azuread_group.project_roles["dataset-${dataset_key}-${role}"].object_id

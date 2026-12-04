@@ -20,8 +20,8 @@ locals {
   org_folder = "../../catalog"
   org        = jsondecode(file("${local.org_folder}/org.json"))
   config     = data.terraform_remote_state.ba_hubs.outputs.config
-  # rg-azhubs is created by am-foundation; azure.private_dns_zones stays on the seed in config
-  project_view = merge(local.config, data.terraform_remote_state.am_foundation.outputs.config.roots["am-foundation"])
+  # rg-azhubs is roots["am-foundation"], carried by ba-hubs; azure.private_dns_zones stays on the seed
+  project_view = merge(local.config, local.config.roots["am-foundation"])
   # deployed hubs from predecessor root
   hubs = try(local.config.roots["ba-hubs"].hubs, {})
   # spoke candidates: hub_location alone filters

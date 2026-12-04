@@ -7,118 +7,116 @@ locals {
       resourceId        = var.shir.resource_id
     }
   } : {}
-  snowflake_key_vault_ls = var.kind == "dataset" ? "ls_vault_${var.dataset.dataset_key}" : "ls_vault_${var.connections.project_name}"
-  files = merge(
-    {
-      factory = {
-        file           = "factory/${azurerm_data_factory.this.name}.json"
-        commit_message = "Seed ADF factory/${azurerm_data_factory.this.name}.json"
-        content = jsonencode({
-          identity = {
-            principalId = azurerm_data_factory.this.identity[0].principal_id
-            tenantId    = azurerm_data_factory.this.identity[0].tenant_id
-            type        = "SystemAssigned"
+  files = {
+    factory = {
+      file           = "factory/${azurerm_data_factory.this.name}.json"
+      commit_message = "Seed ADF factory/${azurerm_data_factory.this.name}.json"
+      content = jsonencode({
+        identity = {
+          principalId = azurerm_data_factory.this.identity[0].principal_id
+          tenantId    = azurerm_data_factory.this.identity[0].tenant_id
+          type        = "SystemAssigned"
+        }
+        location = azurerm_data_factory.this.location
+        name     = azurerm_data_factory.this.name
+        properties = {
+          globalParameters = var.factory.global_parameters
+        }
+      })
+    }
+    ir_shir = {
+      file           = "integrationRuntime/${var.shir.name}.json"
+      commit_message = "Seed ADF integrationRuntime/${var.shir.name}.json"
+      content = jsonencode({
+        name = var.shir.name
+        properties = {
+          description    = coalesce(var.shir.description, "Integration runtime")
+          type           = "SelfHosted"
+          typeProperties = local.ir_type_properties
+        }
+      })
+    }
+    ls_vault_project = {
+      file           = "linkedService/ls_vault_${var.connections.project_name}.json"
+      commit_message = "Seed ADF ls_vault_${var.connections.project_name}.json"
+      content = jsonencode({
+        name = "ls_vault_${var.connections.project_name}"
+        properties = {
+          connectVia = {
+            referenceName = var.shir.name
+            type          = "IntegrationRuntimeReference"
           }
-          location = azurerm_data_factory.this.location
-          name     = azurerm_data_factory.this.name
-          properties = {
-            globalParameters = var.factory.global_parameters
+          type = "AzureKeyVault"
+          typeProperties = {
+            baseUrl = var.connections.project_vault_uri
           }
-        })
-      }
-      ir_shir = {
-        file           = "integrationRuntime/${var.shir.name}.json"
-        commit_message = "Seed ADF integrationRuntime/${var.shir.name}.json"
-        content = jsonencode({
-          name = var.shir.name
-          properties = {
-            description    = coalesce(var.shir.description, "Integration runtime")
-            type           = "SelfHosted"
-            typeProperties = local.ir_type_properties
+        }
+        type = "Microsoft.DataFactory/factories/linkedservices"
+      })
+    }
+    ls_snowflake = {
+      file           = "linkedService/ls_snowflake.json"
+      commit_message = "Seed ADF ls_snowflake.json"
+      content = jsonencode({
+        name = "ls_snowflake"
+        properties = {
+          connectVia = {
+            referenceName = var.shir.name
+            type          = "IntegrationRuntimeReference"
           }
-        })
-      }
-      ls_vault_project = {
-        file           = "linkedService/ls_vault_${var.connections.project_name}.json"
-        commit_message = "Seed ADF ls_vault_${var.connections.project_name}.json"
-        content = jsonencode({
-          name = "ls_vault_${var.connections.project_name}"
-          properties = {
-            connectVia = {
-              referenceName = var.shir.name
-              type          = "IntegrationRuntimeReference"
-            }
-            type = "AzureKeyVault"
-            typeProperties = {
-              baseUrl = var.connections.project_vault_uri
-            }
-          }
-          type = "Microsoft.DataFactory/factories/linkedservices"
-        })
-      }
-      ls_snowflake = {
-        file           = "linkedService/ls_snowflake.json"
-        commit_message = "Seed ADF ls_snowflake.json"
-        content = jsonencode({
-          name = "ls_snowflake"
-          properties = {
-            connectVia = {
-              referenceName = var.shir.name
-              type          = "IntegrationRuntimeReference"
-            }
-            type = "SnowflakeV2"
-            typeProperties = {
-              accountIdentifier = {
-                secretName = var.connections.account_identifier_privatelink_secret_name
-                store = {
-                  referenceName = "ls_vault_${var.connections.project_name}"
-                  type          = "LinkedServiceReference"
-                }
-                type = "AzureKeyVaultSecret"
+          type = "SnowflakeV2"
+          typeProperties = {
+            accountIdentifier = {
+              secretName = var.connections.account_identifier_privatelink_secret_name
+              store = {
+                referenceName = "ls_vault_${var.connections.project_name}"
+                type          = "LinkedServiceReference"
               }
-              authenticationType = "KeyPair"
-              database           = var.connections.snowflake_database
-              privateKey = {
-                secretName = var.connections.adf_key_secret_name
-                store = {
-                  referenceName = local.snowflake_key_vault_ls
-                  type          = "LinkedServiceReference"
-                }
-                type = "AzureKeyVaultSecret"
+              type = "AzureKeyVaultSecret"
+            }
+            authenticationType = "KeyPair"
+            database           = var.connections.snowflake_database
+            privateKey = {
+              secretName = var.connections.adf_key_secret_name
+              store = {
+                referenceName = "ls_vault_${var.connections.project_name}"
+                type          = "LinkedServiceReference"
               }
-              role      = var.connections.snowflake_role
-              user      = var.connections.snowflake_user
-              warehouse = var.connections.snowflake_warehouse
+              type = "AzureKeyVaultSecret"
             }
-            version = "1.1"
+            role      = var.connections.snowflake_role
+            user      = var.connections.snowflake_user
+            warehouse = var.connections.snowflake_warehouse
           }
-          type = "Microsoft.DataFactory/factories/linkedservices"
-        })
-      }
-      ls_blob_ext_stage = {
-        file           = "linkedService/ls_blob_ext_stage.json"
-        commit_message = "Seed ADF ls_blob_ext_stage.json"
-        content = jsonencode({
-          name = "ls_blob_ext_stage"
-          properties = {
-            connectVia = {
-              referenceName = var.shir.name
-              type          = "IntegrationRuntimeReference"
-            }
-            type = "AzureBlobStorage"
-            typeProperties = {
-              accountKind        = "StorageV2"
-              authenticationType = "MSI"
-              serviceEndpoint    = "https://${var.connections.ext_stage_account_name}.blob.core.windows.net/"
-            }
+          version = "1.1"
+        }
+        type = "Microsoft.DataFactory/factories/linkedservices"
+      })
+    }
+    ls_blob_ext_stage = {
+      file           = "linkedService/ls_blob_ext_stage.json"
+      commit_message = "Seed ADF ls_blob_ext_stage.json"
+      content = jsonencode({
+        name = "ls_blob_ext_stage"
+        properties = {
+          connectVia = {
+            referenceName = var.shir.name
+            type          = "IntegrationRuntimeReference"
           }
-          type = "Microsoft.DataFactory/factories/linkedservices"
-        })
-      }
-      pipeline = {
-        file           = "azure-pipelines.yml"
-        commit_message = "Seed ADF azure-pipelines.yml"
-        content        = <<-EOT
+          type = "AzureBlobStorage"
+          typeProperties = {
+            accountKind        = "StorageV2"
+            authenticationType = "MSI"
+            serviceEndpoint    = "https://${var.connections.ext_stage_account_name}.blob.core.windows.net/"
+          }
+        }
+        type = "Microsoft.DataFactory/factories/linkedservices"
+      })
+    }
+    pipeline = {
+      file           = "azure-pipelines.yml"
+      commit_message = "Seed ADF azure-pipelines.yml"
+      content        = <<-EOT
         resources:
           repositories:
             - repository: shared
@@ -130,29 +128,8 @@ locals {
         extends:
           template: pipelines/adf-publish.yml@shared
         EOT
-      }
-    },
-    var.dataset == null ? {} : {
-      ls_vault_dataset = {
-        file           = "linkedService/ls_vault_${var.dataset.dataset_key}.json"
-        commit_message = "Seed ADF ls_vault_${var.dataset.dataset_key}.json"
-        content = jsonencode({
-          name = "ls_vault_${var.dataset.dataset_key}"
-          properties = {
-            connectVia = {
-              referenceName = var.shir.name
-              type          = "IntegrationRuntimeReference"
-            }
-            type = "AzureKeyVault"
-            typeProperties = {
-              baseUrl = var.dataset.dataset_vault_uri
-            }
-          }
-          type = "Microsoft.DataFactory/factories/linkedservices"
-        })
-      }
     }
-  )
+  }
 }
 resource "azuredevops_git_repository_file" "bootstrap" {
   repository_id       = var.devops.repository_id

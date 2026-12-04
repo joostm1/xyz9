@@ -28,6 +28,12 @@ locals {
       zone = "privatelink.snowflake${split(".privatelink.snowflake", host)[1]}"
     }
   ]
+  # `privatelink-account-url` host and the `privatelink_config` zone that owns it. Public URLs drop the `privatelink.` prefix.
+  privatelink_account_host = trimsuffix(replace(replace(local.privatelink["privatelink-account-url"], "https://", ""), "http://", ""), ".")
+  privatelink_account_zone = one([
+    for record in local.privatelink_dns_records : record.zone
+    if "${record.name}.${record.zone}" == local.privatelink_account_host
+  ])
 }
 output "privatelink" {
   value = local.privatelink
@@ -41,4 +47,13 @@ output "privatelink_config" {
     for zone in distinct([for record in local.privatelink_dns_records : record.zone]) :
     zone => sort(tolist(toset([for record in local.privatelink_dns_records : record.name if record.zone == zone])))
   }
+}
+output "privatelink_account_host" {
+  value = local.privatelink_account_host
+}
+output "privatelink_account_zone" {
+  value = local.privatelink_account_zone
+}
+output "snowflake_account_public_zone" {
+  value = trimprefix(local.privatelink_account_zone, "privatelink.")
 }

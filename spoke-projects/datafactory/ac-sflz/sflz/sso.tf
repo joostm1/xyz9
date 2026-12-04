@@ -1,8 +1,8 @@
 # Entra SAML app + Snowflake SAML security integration for interactive login.
 # Public and privatelink each need their own app and integration: Entra appends that app's client id to the issuer, and identifier-first login lets both stay enabled.
 locals {
-  sso_public_url  = "https://${lower(var.account.identifier)}.${local.snowflake_account_public_zone}"
-  sso_private_url = "https://${lower(var.account.identifier)}.${local.privatelink_account_zone}"
+  sso_public_url  = "https://${lower(var.account.identifier)}.${var.account.snowflake_account_public_zone}"
+  sso_private_url = "https://${lower(var.account.identifier)}.${var.account.privatelink_account_zone}"
 }
 resource "random_uuid" "project_roles" {
   for_each = module.project_roles.by_key
@@ -19,7 +19,7 @@ resource "azuread_application" "snowflake_entraid_sso_app" {
   display_name    = "Snowflake ${lower(var.account.identifier)} SAML SSO"
   description     = "Snowflake ${lower(var.account.identifier)} SAML SSO integration application"
   template_id     = data.azuread_application_template.snowflake_entra_sso.id
-  owners          = toset([local.config.projects.azhubs.owner_user.object_id, local.config.projects.azhubs.client.service_principal.object_id])
+  owners          = toset(local.config.projects.azhubs.owner_object_ids)
   identifier_uris = [local.sso_public_url]
   api {
     mapped_claims_enabled          = true
@@ -53,7 +53,7 @@ resource "azuread_application" "snowflake_entraid_sso_app" {
 }
 resource "azuread_service_principal" "snowflake_entraid_sso_principal" {
   client_id                    = azuread_application.snowflake_entraid_sso_app.client_id
-  owners                       = toset([local.config.projects.azhubs.owner_user.object_id, local.config.projects.azhubs.client.service_principal.object_id])
+  owners                       = toset(local.config.projects.azhubs.owner_object_ids)
   use_existing                 = true # adopt the principal created by snowflake_entraid_sso_app
   app_role_assignment_required = true
   feature_tags {
@@ -151,7 +151,7 @@ resource "azuread_application" "snowflake_entraid_sso_app_privatelink" {
   display_name    = "Snowflake ${lower(var.account.identifier)} SAML SSO Private Link"
   description     = "Snowflake ${lower(var.account.identifier)} SAML SSO for the privatelink account URL"
   template_id     = data.azuread_application_template.snowflake_entra_sso.id
-  owners          = toset([local.config.projects.azhubs.owner_user.object_id, local.config.projects.azhubs.client.service_principal.object_id])
+  owners          = toset(local.config.projects.azhubs.owner_object_ids)
   identifier_uris = [local.sso_private_url]
   api {
     mapped_claims_enabled          = true
@@ -186,7 +186,7 @@ resource "azuread_application" "snowflake_entraid_sso_app_privatelink" {
 resource "azuread_service_principal" "snowflake_entraid_sso_principal_privatelink" {
   count                        = var.account.cloud_platform == "azure" ? 1 : 0
   client_id                    = azuread_application.snowflake_entraid_sso_app_privatelink[0].client_id
-  owners                       = toset([local.config.projects.azhubs.owner_user.object_id, local.config.projects.azhubs.client.service_principal.object_id])
+  owners                       = toset(local.config.projects.azhubs.owner_object_ids)
   use_existing                 = true
   app_role_assignment_required = true
   feature_tags {
