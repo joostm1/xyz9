@@ -8,6 +8,15 @@ output "landing_zone" {
     account_name      = var.account.account_name
     resource_names    = local.resource_names
     resource_ids      = local.landing_zone.resource_ids
+    datasets = {
+      for key, rg in azurerm_resource_group.dataset : key => {
+        resource_group = {
+          id       = rg.id
+          name     = rg.name
+          location = rg.location
+        }
+      }
+    }
     platform = {
       database   = snowflake_database.platform_db.name
       warehouse  = snowflake_warehouse.platform.name

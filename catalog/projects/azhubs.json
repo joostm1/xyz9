@@ -26,6 +26,7 @@
       "privatelink.vaultcore.azure.net",
       "privatelink.eventgrid.azure.net",
       "privatelink.snowflakecomputing.com",
+      "privatelink.snowflake.com",
       "privatelink.snowflake.app"
     ]
   },

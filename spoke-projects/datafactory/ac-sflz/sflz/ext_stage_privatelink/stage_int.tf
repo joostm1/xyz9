@@ -61,31 +61,4 @@ resource "snowflake_execute" "pe_sflz_snowflake_service_approve_private_link" {
     ignore_changes = [execute] # token is ephemeral; don't trigger updates when it expires
   }
 }
-# --- private DNS for Snowflake service URLs ---
-# dns A record for the account url, i.e.,  nq83813.west-europe.privatelink.snowflakecomputing.com IN A <private-ip>
-resource "azurerm_private_dns_a_record" "pe_sflz_snowflake_service_dns_a_record" {
-  name                = replace(local.privatelink["privatelink-account-url"], ".${local.resource_names.snowflake.service_urls.private.svc}", "")
-  private_dns_zone_id = "${local.private_dns_rg_id}/providers/Microsoft.Network/privateDnsZones/${local.resource_names.snowflake.service_urls.private.svc}"
-  ttl                 = 300
-  records             = [azurerm_private_endpoint.pe_sflz_pvlinksvc.private_service_connection[0].private_ip_address]
-}
-# snowflakecomputing.com aliases as CNAMEs to _the_ A record
-resource "azurerm_private_dns_cname_record" "privatelink_snowflake_svc" {
-  for_each = toset([
-    for name in local.privatelink_config[local.resource_names.snowflake.service_urls.private.svc] : name
-    if name != azurerm_private_dns_a_record.pe_sflz_snowflake_service_dns_a_record.name
-  ])
-  private_dns_zone_id = "${local.private_dns_rg_id}/providers/Microsoft.Network/privateDnsZones/${local.resource_names.snowflake.service_urls.private.svc}"
-  name                = each.value
-  ttl                 = 300
-  record              = azurerm_private_dns_a_record.pe_sflz_snowflake_service_dns_a_record.fqdn
-}
-# snowflake.app aliases as CNAMEs to _the_ A record
-resource "azurerm_private_dns_cname_record" "privatelink_snowflake_app" {
-  for_each            = toset(local.privatelink_config[local.resource_names.snowflake.service_urls.private.app])
-  name                = each.value
-  private_dns_zone_id = "${local.private_dns_rg_id}/providers/Microsoft.Network/privateDnsZones/${local.resource_names.snowflake.service_urls.private.app}"
-  ttl                 = 300
-  record              = azurerm_private_dns_a_record.pe_sflz_snowflake_service_dns_a_record.fqdn
-}
 

@@ -1,5 +1,6 @@
 # grant SYSADMIN usage on integrations so successor root modules can create stages/pipes
 resource "snowflake_grant_privileges_to_account_role" "sysadmin_storage_integration_usage" {
+  count             = length(snowflake_storage_integration_azure.sflz)
   account_role_name = "SYSADMIN"
   privileges        = ["USAGE"]
   on_account_object {

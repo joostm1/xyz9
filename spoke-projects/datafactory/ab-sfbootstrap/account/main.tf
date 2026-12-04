@@ -46,15 +46,29 @@ resource "snowflake_account_parameter" "enable_internal_stages_privatelink" {
   key   = "ENABLE_INTERNAL_STAGES_PRIVATELINK"
   value = "true"
 }
+# Issue the per-account app-service certificate with `SYSTEM$ISSUE_PER_ACCOUNT_APP_SERVICE_CERTIFICATE` before `ENABLE_PER_ACCOUNT_APP_SERVICE_PRIVATELINK_URL`
+resource "snowflake_execute" "issue_per_account_app_service_certificate" {
+  execute = "SELECT SYSTEM$ISSUE_PER_ACCOUNT_APP_SERVICE_CERTIFICATE()"
+  revert  = "SELECT 1"
+}
+# Enable `ENABLE_PER_ACCOUNT_APP_SERVICE_PRIVATELINK_URL` so `app-service-privatelink-url` is `*.<org>-<account>.<region>.<cloud>.privatelink.snowflake.app`
+resource "snowflake_account_parameter" "enable_per_account_app_service_privatelink_url" {
+  key        = "ENABLE_PER_ACCOUNT_APP_SERVICE_PRIVATELINK_URL"
+  value      = "true"
+  depends_on = [snowflake_execute.issue_per_account_app_service_certificate]
+}
 # Read `SYSTEM$GET_PRIVATELINK_CONFIG` so ac-sflz can build the Azure private endpoint and private DNS records
 resource "snowflake_execute" "privatelink_config" {
-  execute    = "SELECT SYSTEM$GET_PRIVATELINK_CONFIG()"
-  revert     = "SELECT 1"
-  query      = <<-EOT
+  execute = "SELECT SYSTEM$GET_PRIVATELINK_CONFIG()"
+  revert  = "SELECT 1"
+  query   = <<-EOT
     SELECT key AS "key", TO_VARCHAR(value) AS "value"
     FROM TABLE(FLATTEN(input => PARSE_JSON(SYSTEM$GET_PRIVATELINK_CONFIG())))
   EOT
-  depends_on = [snowflake_account_parameter.enable_internal_stages_privatelink]
+  depends_on = [
+    snowflake_account_parameter.enable_internal_stages_privatelink,
+    snowflake_account_parameter.enable_per_account_app_service_privatelink_url,
+  ]
 }
 # Create `AAD_PROVISIONER` and `SCIM_PROVISIONER` so ac-sflz can plan the SCIM PAT
 resource "snowflake_account_role" "scim_provisioner" {

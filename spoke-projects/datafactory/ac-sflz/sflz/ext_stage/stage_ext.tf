@@ -2,8 +2,8 @@
 # --- Azure landing surface ---
 resource "azurerm_storage_account" "sflz_external_stage" {
   name                            = local.resource_names.az.ext_stage
-  resource_group_name             = azurerm_resource_group.dataset.name
-  location                        = azurerm_resource_group.dataset.location
+  resource_group_name             = local.config.projects.azhubs.spoke.rg.name
+  location                        = local.config.projects.azhubs.spoke.rg.location
   allow_nested_items_to_be_public = false
   default_to_oauth_authentication = true
   account_kind                    = "StorageV2"
@@ -48,7 +48,9 @@ resource "azurerm_storage_queue" "sflz_notification_queue" {
 # https://docs.snowflake.com/en/user-guide/data-load-azure-private
 # accountadmin: CREATE INTEGRATION is account-scoped; SYSADMIN only receives USAGE afterwards
 # in-place ALTER of locations and privatelink, so the consent URL is not replaced when a container is added
+# Snowflake rejects an integration with no locations, so an account with zero datasets has the storage account and no integration
 resource "snowflake_storage_integration_azure" "sflz" {
+  count                     = length(nonsensitive(toset(keys(local.config.scopes.datasets)))) > 0 ? 1 : 0
   name                      = local.resource_names.snowflake.storage_integration
   enabled                   = true
   azure_tenant_id           = var.tenant_id
@@ -60,6 +62,7 @@ resource "snowflake_storage_integration_azure" "sflz" {
 # service principal for the storage integration app
 # owners recorded once; backing app is not in this tenant, so later owner updates are ignored
 resource "azuread_service_principal" "sflz_storage_mta" {
+  count     = length(snowflake_storage_integration_azure.sflz)
   client_id = local.storage_integration_client_id
   owners = toset([
     local.config.projects.azhubs.owner_user.object_id,
@@ -299,8 +302,8 @@ resource "terraform_data" "approve_sf_end_ext_stage_queue" {
 # system topic for the external stage storage account
 resource "azurerm_eventgrid_system_topic" "sflz_external_stage_topic" {
   name                = local.resource_names.az.storage_system_topic
-  resource_group_name = azurerm_resource_group.dataset.name
-  location            = azurerm_resource_group.dataset.location
+  resource_group_name = local.config.projects.azhubs.spoke.rg.name
+  location            = local.config.projects.azhubs.spoke.rg.location
   source_resource_id  = azurerm_storage_account.sflz_external_stage.id
   topic_type          = "microsoft.storage.storageaccounts"
   identity {
@@ -346,17 +349,24 @@ resource "azuread_service_principal" "sflz_notification_mta" {
 }
 # role assignments on the external stage
 resource "azurerm_role_assignment" "sflz_storage_role_assignments" {
-  for_each             = local.sflz_storage_role_assignments
-  principal_id         = each.value.principal_id
-  role_definition_name = each.value.role_name
+  for_each = toset(concat(
+    [
+      "deployment_principal_storage_blob_contributor",
+      "external_stage_system_topic",
+      "notification_mta_principal_queue_contributor",
+    ],
+    length(azuread_service_principal.sflz_storage_mta) == 0 ? [] : ["storage_mta_principal_blob_contributor"],
+  ))
+  principal_id         = local.sflz_storage_role_assignments[each.key].principal_id
+  role_definition_name = local.sflz_storage_role_assignments[each.key].role_name
   scope                = azurerm_storage_account.sflz_external_stage.id
 }
 # one subscription per layer ingest container
 resource "azurerm_eventgrid_system_topic_event_subscription" "sflz_external_stage_blob_events" {
-  for_each              = azurerm_storage_container.layer
-  name                  = "es-${each.value.name}"
+  for_each              = module.dataset_x_layer_azure.by_key
+  name                  = "es-${each.value.dataset_key}-${each.value.container}"
   system_topic          = azurerm_eventgrid_system_topic.sflz_external_stage_topic.name
-  resource_group_name   = azurerm_resource_group.dataset.name
+  resource_group_name   = local.config.projects.azhubs.spoke.rg.name
   event_delivery_schema = "EventGridSchema" # Required by SF: https://docs.snowflake.com/en/user-guide/tables-external-azure#supported-accounts-apis-and-schemas
   delivery_identity {
     type = "SystemAssigned" # Use the identity of the topic to deliver the message
@@ -366,7 +376,7 @@ resource "azurerm_eventgrid_system_topic_event_subscription" "sflz_external_stag
     queue_name         = azurerm_storage_queue.sflz_notification_queue.name
   }
   subject_filter {
-    subject_begins_with = "/blobServices/default/containers/${each.value.name}"
+    subject_begins_with = "/blobServices/default/containers/${each.value.dataset_key}-${each.value.container}"
     case_sensitive      = false
   }
   depends_on = [azurerm_role_assignment.sflz_storage_role_assignments]

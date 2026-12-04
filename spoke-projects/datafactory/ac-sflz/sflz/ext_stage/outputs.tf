@@ -1,8 +1,8 @@
 output "resource_ids" {
   value = {
     ext_stage            = azurerm_storage_account.sflz_external_stage.id
-    resource_group       = azurerm_resource_group.dataset.id
-    resource_group_name  = azurerm_resource_group.dataset.name
+    resource_group       = local.config.projects.azhubs.spoke.rg.id
+    resource_group_name  = local.config.projects.azhubs.spoke.rg.name
     storage_queue        = azurerm_storage_queue.sflz_notification_queue.id
     storage_system_topic = azurerm_eventgrid_system_topic.sflz_external_stage_topic.id
   }
@@ -11,11 +11,13 @@ output "integrations" {
   value = {
     storage_name      = local.resource_names.snowflake.storage_integration
     notification_name = local.resource_names.snowflake.notification_integration
-    storage = {
-      client_id = azuread_service_principal.sflz_storage_mta.client_id
-      object_id = azuread_service_principal.sflz_storage_mta.object_id
-      name      = azuread_service_principal.sflz_storage_mta.display_name
-    }
+    storage = try(one([
+      for sp in azuread_service_principal.sflz_storage_mta : {
+        client_id = sp.client_id
+        object_id = sp.object_id
+        name      = sp.display_name
+      }
+    ]), null)
     notification = try({
       client_id = azuread_service_principal.sflz_notification_mta[0].client_id
       object_id = azuread_service_principal.sflz_notification_mta[0].object_id
@@ -29,7 +31,11 @@ output "integrations" {
   }
 }
 output "resource_group" {
-  value = azurerm_resource_group.dataset
+  value = {
+    name     = local.config.projects.azhubs.spoke.rg.name
+    location = local.config.projects.azhubs.spoke.rg.location
+    id       = local.config.projects.azhubs.spoke.rg.id
+  }
 }
 output "containers" {
   value = {

@@ -28,29 +28,33 @@ locals {
     for c in try(data.azapi_resource_list.get_sf_end_ext_stage_queue[0].output.connections, []) : c.name
     if lower(try(c.private_endpoint_id, "")) == lower(snowflake_execute.external_stage_queue_private_endpoint[0].query_results[0].snowflake_resource_id)
   ]), null)
-  storage_integration_client_id      = try(regex("client_id=([^&]+)", snowflake_storage_integration_azure.sflz.describe_output[0].consent_url)[0], null)
+  storage_integration_client_id      = try(regex("client_id=([^&]+)", one(snowflake_storage_integration_azure.sflz).describe_output[0].consent_url)[0], null)
   notification_integration_client_id = try(snowflake_execute.notification_integration_azure[0].query_results[0].client_id, null)
   notification_privatelink_clause    = var.use_privatelink ? "\nUSE_PRIVATELINK_ENDPOINT = ${local.ext_stage_queue_pe_connection != null ? "TRUE" : "FALSE"}" : ""
-  sflz_storage_role_assignments = {
-    storage_mta_principal_blob_contributor = {
-      principal_id = azuread_service_principal.sflz_storage_mta.object_id
-      role_name    = "Storage Blob Data Contributor"
-      description  = "Grant blob access to the storage integration service principal on the external stage storage account"
+  sflz_storage_role_assignments = merge(
+    length(azuread_service_principal.sflz_storage_mta) == 0 ? {} : {
+      storage_mta_principal_blob_contributor = {
+        principal_id = azuread_service_principal.sflz_storage_mta[0].object_id
+        role_name    = "Storage Blob Data Contributor"
+        description  = "Grant blob access to the storage integration service principal on the external stage storage account"
+      }
+    },
+    {
+      deployment_principal_storage_blob_contributor = {
+        principal_id = local.config.projects.azhubs.client.service_principal.object_id
+        role_name    = "Storage Blob Data Contributor"
+        description  = "Grant blob data to deployment principal on the external stage storage account"
+      }
+      external_stage_system_topic = {
+        principal_id = azurerm_eventgrid_system_topic.sflz_external_stage_topic.identity[0].principal_id
+        role_name    = "Storage Queue Data Message Sender"
+        description  = "Grant send messages permission to Event Grid System Topic to send messages to the notification queue"
+      }
+      notification_mta_principal_queue_contributor = {
+        principal_id = azuread_service_principal.sflz_notification_mta[0].object_id
+        role_name    = "Storage Queue Data Contributor"
+        description  = "Grant queue access to the notification integration service principal on the external stage storage account"
+      }
     }
-    deployment_principal_storage_blob_contributor = {
-      principal_id = local.config.projects.azhubs.client.service_principal.object_id
-      role_name    = "Storage Blob Data Contributor"
-      description  = "Grant blob data to deployment principal on the external stage storage account"
-    }
-    external_stage_system_topic = {
-      principal_id = azurerm_eventgrid_system_topic.sflz_external_stage_topic.identity[0].principal_id
-      role_name    = "Storage Queue Data Message Sender"
-      description  = "Grant send messages permission to Event Grid System Topic to send messages to the notification queue"
-    }
-    notification_mta_principal_queue_contributor = {
-      principal_id = azuread_service_principal.sflz_notification_mta[0].object_id
-      role_name    = "Storage Queue Data Contributor"
-      description  = "Grant queue access to the notification integration service principal on the external stage storage account"
-    }
-  }
+  )
 }
