@@ -48,6 +48,9 @@ locals {
       adf_rg = {
         for dataset_key in keys(local.datasets) : dataset_key => "rg-${local.project.name}-${dataset_key}"
       }
+      dataset_vault = {
+        for dataset_key in keys(local.datasets) : dataset_key => "kv-${local.org.name}-${dataset_key}"
+      }
       adf_pe = {
         for dataset_key in keys(local.datasets) : dataset_key => "pe-adf-${dataset_key}"
       }

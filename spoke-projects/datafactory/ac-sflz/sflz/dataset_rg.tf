@@ -7,7 +7,7 @@ resource "terraform_data" "dataset_limit" {
     }
   }
 }
-# Create `rg-${project}-${dataset}` for the dataset factory, and grant the azhubs owner group Owner
+# Create `rg-${project}-${dataset}` for the dataset factory and vault, and grant the azhubs owner group Owner
 resource "azurerm_resource_group" "dataset" {
   for_each   = nonsensitive(toset(keys(local.account_datasets)))
   name       = "rg-${local.project.name}-${each.value}"

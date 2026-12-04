@@ -16,10 +16,41 @@ variable "resource_names" {
 variable "use_privatelink" {
   type = bool
 }
+variable "account" {
+  type = any
+}
+variable "private_dns_rg_id" {
+  type = string
+}
+variable "client_p12" {
+  type      = string
+  sensitive = true
+}
 locals {
-  config         = var.config
-  project        = var.project
-  resource_names = var.resource_names
+  config                          = var.config
+  project                         = var.project
+  resource_names                  = var.resource_names
+  private_dns_rg_id               = var.private_dns_rg_id
+  privatelink                     = try(var.account.privatelink, {})
+  privatelink_config              = try(var.account.privatelink_config, {})
+  privatelink_account_host        = try(var.account.privatelink_account_host, "")
+  privatelink_account_zone        = try(var.account.privatelink_account_zone, "")
+  privatelink_account_record_name = local.privatelink_account_zone == "" ? "" : trimsuffix(local.privatelink_account_host, ".${local.privatelink_account_zone}")
+  privatelink_cname_records = {
+    for item in flatten([
+      for zone, names in local.privatelink_config : [
+        for name in names : {
+          key  = "${zone}/${name}"
+          zone = zone
+          name = name
+        }
+        if var.use_privatelink && (zone != local.privatelink_account_zone || name != local.privatelink_account_record_name)
+      ]
+      ]) : item.key => {
+      zone = item.zone
+      name = item.name
+    }
+  }
   ext_stage_blob_pe_connection = try(one([
     for c in try(data.azapi_resource_list.get_sf_end_ext_stage_blob[0].output.connections, []) : c.name
     if lower(try(c.private_endpoint_id, "")) == lower(snowflake_execute.external_stage_private_endpoint[0].query_results[0].snowflake_resource_id)

@@ -1,6 +1,6 @@
 variable "kind" {
   type        = string
-  description = "Factory shape: dataset (linked SHIR) or platform (native SHIR in git)."
+  description = "Factory shape: dataset (linked SHIR + dataset vault) or platform (native SHIR in git)."
   validation {
     condition     = contains(["dataset", "platform"], var.kind)
     error_message = "kind must be dataset or platform."
@@ -69,7 +69,9 @@ variable "connections" {
 }
 variable "dataset" {
   type = object({
-    dataset_key = string
+    dataset_key       = string
+    dataset_vault_id  = string
+    dataset_vault_uri = string
   })
   default = null
 }

@@ -42,6 +42,8 @@ module "adf" {
     ext_stage_account_name                     = var.ext_stage_account_name
   }
   dataset = {
-    dataset_key = var.dataset_key
+    dataset_key       = var.dataset_key
+    dataset_vault_id  = azurerm_key_vault.this.id
+    dataset_vault_uri = azurerm_key_vault.this.vault_uri
   }
 }

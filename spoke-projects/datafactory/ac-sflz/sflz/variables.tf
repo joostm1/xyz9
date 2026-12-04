@@ -50,6 +50,7 @@ locals {
   resource_names = {
     az = {
       ext_stage            = "sa${local.project.name}${var.account.name}stage"
+      ext_stage_pe_blob    = "pe-ext-stage-blob-${var.account.name}"
       int_stage_pe_blob    = "pe-int-stage-blob-${var.account.name}"
       resource_group       = "rg-${local.project.name}"
       sf_pvlinksvc_pe      = "pe-snowflake-service-${var.account.name}"
@@ -100,7 +101,11 @@ locals {
   openflow_teams   = toset(distinct([for connection in local.sharepoint_connections : connection.dataset_key]))
   sharepoint_hosts = toset([for connection in local.sharepoint_connections : connection.host])
   scim_endpoint_id = try(snowflake_execute.snowflake_entraid_scim_endpoint[0].query_results[0].scim_endpoint_id, null)
-  landing_zone     = one(concat(module.ext_stage_privatelink, module.ext_stage_public))
+  landing_zone = {
+    resource_ids = module.ext_stage.resource_ids
+    integrations = module.ext_stage.integrations
+    containers   = module.ext_stage.containers
+  }
 }
 # Reject a dataset whose `snowflake_account` is missing or not a key of `snowflake.accounts`
 resource "terraform_data" "dataset_snowflake_account" {

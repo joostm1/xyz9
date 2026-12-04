@@ -1,6 +1,7 @@
 output "resource_ids" {
   value = {
     ext_stage            = azurerm_storage_account.sflz_external_stage.id
+    int_stage            = var.use_privatelink ? try(local.privatelink["privatelink-internal-stage"], null) : null
     resource_group       = local.config.projects.azhubs.spoke.rg.id
     resource_group_name  = local.config.projects.azhubs.spoke.rg.name
     storage_queue        = azurerm_storage_queue.sflz_notification_queue.id

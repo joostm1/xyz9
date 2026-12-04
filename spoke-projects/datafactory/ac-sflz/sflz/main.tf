@@ -8,9 +8,8 @@ module "project_roles" {
   }
 }
 # Azure accounts use private link. AWS accounts use the public blob and queue endpoints.
-module "ext_stage_privatelink" {
-  count             = var.account.cloud_platform == "azure" ? 1 : 0
-  source            = "./ext_stage_privatelink"
+module "ext_stage" {
+  source            = "./ext_stage"
   account           = var.account
   config            = local.config
   project           = local.project
@@ -19,18 +18,7 @@ module "ext_stage_privatelink" {
   entra_groups      = var.entra_groups
   client_p12        = var.client_p12
   resource_names    = local.resource_names
-  providers = {
-    snowflake.accountadmin = snowflake.accountadmin
-  }
-}
-module "ext_stage_public" {
-  count          = var.account.cloud_platform == "aws" ? 1 : 0
-  source         = "./ext_stage_public"
-  config         = local.config
-  project        = local.project
-  tenant_id      = var.tenant_id
-  entra_groups   = var.entra_groups
-  resource_names = local.resource_names
+  use_privatelink   = var.account.cloud_platform == "azure"
   providers = {
     snowflake.accountadmin = snowflake.accountadmin
   }

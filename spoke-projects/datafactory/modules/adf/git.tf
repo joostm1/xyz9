@@ -7,7 +7,8 @@ locals {
       resourceId        = var.shir.resource_id
     }
   } : {}
-  files = {
+  snowflake_key_vault_ls = var.kind == "dataset" ? "ls_vault_${var.dataset.dataset_key}" : "ls_vault_${var.connections.project_name}"
+  files = merge({
     factory = {
       file           = "factory/${azurerm_data_factory.this.name}.json"
       commit_message = "Seed ADF factory/${azurerm_data_factory.this.name}.json"
@@ -79,7 +80,7 @@ locals {
             privateKey = {
               secretName = var.connections.adf_key_secret_name
               store = {
-                referenceName = "ls_vault_${var.connections.project_name}"
+                referenceName = local.snowflake_key_vault_ls
                 type          = "LinkedServiceReference"
               }
               type = "AzureKeyVaultSecret"
@@ -129,7 +130,26 @@ locals {
           template: pipelines/adf-publish.yml@shared
         EOT
     }
-  }
+    }, var.dataset == null ? {} : {
+    ls_vault_dataset = {
+      file           = "linkedService/ls_vault_${var.dataset.dataset_key}.json"
+      commit_message = "Seed ADF ls_vault_${var.dataset.dataset_key}.json"
+      content = jsonencode({
+        name = "ls_vault_${var.dataset.dataset_key}"
+        properties = {
+          connectVia = {
+            referenceName = var.shir.name
+            type          = "IntegrationRuntimeReference"
+          }
+          type = "AzureKeyVault"
+          typeProperties = {
+            baseUrl = var.dataset.dataset_vault_uri
+          }
+        }
+        type = "Microsoft.DataFactory/factories/linkedservices"
+      })
+    }
+  })
 }
 resource "azuredevops_git_repository_file" "bootstrap" {
   repository_id       = var.devops.repository_id
