@@ -75,27 +75,3 @@ variable "ext_stage_id" {
 variable "ext_stage_account_name" {
   type = string
 }
-variable "open_data" {
-  type = object({
-    provider            = string
-    dataset_name        = string
-    dataset_version     = string
-    schedule_minutes    = number
-    api_key_secret_name = string
-  })
-  default = null
-}
-variable "open_data_api_key" {
-  type      = string
-  sensitive = true
-  default   = ""
-}
-variable "ingest_container_name" {
-  type = string
-}
-variable "storage_integration_name" {
-  type = string
-}
-variable "notification_integration_name" {
-  type = string
-}

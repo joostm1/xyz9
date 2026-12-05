@@ -101,13 +101,6 @@
             "document_library": "Documents",
             "source_folder": ""
           }
-        },
-        "open_data": {
-          "provider": "knmi",
-          "dataset_name": "10-minute-in-situ-meteorological-observations",
-          "dataset_version": "1.0",
-          "schedule_minutes": 10,
-          "api_key_secret_name": "knmi-open-data-api-key"
         }
       }
     }

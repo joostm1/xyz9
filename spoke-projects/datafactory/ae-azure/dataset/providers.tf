@@ -14,7 +14,6 @@ terraform {
       configuration_aliases = [
         snowflake.useradmin,
         snowflake.securityadmin,
-        snowflake.sysadmin,
       ]
     }
   }

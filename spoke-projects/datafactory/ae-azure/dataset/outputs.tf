@@ -8,12 +8,5 @@ output "dataset" {
     vault_name     = azurerm_key_vault.this.name
     adf_user       = snowflake_service_user.adf.name
     deploy         = module.adf.deploy
-    open_data = one([
-      for key, table in snowflake_table.observations : {
-        table = table.fully_qualified_name
-        pipe  = snowflake_pipe.observations[key].fully_qualified_name
-        stage = snowflake_stage_external_azure.parquet[key].fully_qualified_name
-      }
-    ])
   }
 }

@@ -22,12 +22,6 @@ variable "cloudflare_api_token" {
   sensitive = true
   default   = ""
 }
-variable "knmi_open_data_api_key" {
-  type        = string
-  sensitive   = true
-  default     = ""
-  description = "Registered KNMI Open Data API key, stored in kv-xyz9-knmi. Empty leaves the secret unset."
-}
 
 locals {
   org     = jsondecode(file("../../../catalog/org.json"))

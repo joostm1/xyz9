@@ -5,7 +5,6 @@ module "datasets" {
   providers = {
     snowflake.useradmin     = snowflake.useradmin
     snowflake.securityadmin = snowflake.securityadmin
-    snowflake.sysadmin      = snowflake.sysadmin
   }
   dataset_key  = each.key
   project_name = local.project.name
@@ -51,10 +50,5 @@ module "datasets" {
   account_identifier_privatelink_secret_id   = local.azure_snowflake.provisioner.secret_resource_ids.account_identifier_privatelink
   ext_stage_id                               = local.azure_sflz.resource_ids.ext_stage
   ext_stage_account_name                     = local.azure_sflz.resource_names.az.ext_stage
-  open_data                                  = try(local.project.scopes.datasets[each.key].open_data, null)
-  open_data_api_key                          = try(local.project.scopes.datasets[each.key].open_data, null) == null ? "" : var.knmi_open_data_api_key
-  ingest_container_name                      = "${each.key}-${local.project.layers.source.azure.container}"
-  storage_integration_name                   = local.azure_sflz.integrations.storage_name
-  notification_integration_name              = local.azure_sflz.integrations.notification_name
   depends_on                                 = [azurerm_virtual_machine_run_command.shir_install, azuredevops_git_repository_file.adf_publish_template]
 }
