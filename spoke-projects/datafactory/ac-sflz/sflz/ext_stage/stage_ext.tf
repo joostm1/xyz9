@@ -152,7 +152,7 @@ resource "snowflake_execute" "external_stage_private_endpoint" {
     WHERE LOWER(PARSE_JSON(f.value::string):provider_resource_id::string) = LOWER('${azurerm_storage_account.sflz_external_stage.id}')
       AND PARSE_JSON(f.value::string):subresource::string = 'blob'
       AND PARSE_JSON(f.value::string):endpoint_state::string IN ('CREATED', 'PENDING_CREATION')
-      AND COALESCE(PARSE_JSON(f.value::string):status::string, 'PENDING') IN ('PENDING', 'APPROVED')
+      AND UPPER(COALESCE(PARSE_JSON(f.value::string):status::string, 'PENDING')) IN ('PENDING', 'APPROVED')
   EOT
   provider = snowflake.accountadmin
 }
@@ -266,7 +266,7 @@ resource "snowflake_execute" "external_stage_queue_private_endpoint" {
     WHERE LOWER(PARSE_JSON(f.value::string):provider_resource_id::string) = LOWER('${azurerm_storage_account.sflz_external_stage.id}')
       AND PARSE_JSON(f.value::string):subresource::string = 'queue'
       AND PARSE_JSON(f.value::string):endpoint_state::string IN ('CREATED', 'PENDING_CREATION')
-      AND COALESCE(PARSE_JSON(f.value::string):status::string, 'PENDING') IN ('PENDING', 'APPROVED')
+      AND UPPER(COALESCE(PARSE_JSON(f.value::string):status::string, 'PENDING')) IN ('PENDING', 'APPROVED')
   EOT
   provider = snowflake.accountadmin
 }

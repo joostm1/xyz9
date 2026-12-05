@@ -92,6 +92,17 @@ provider "snowflake" {
   preview_features_enabled = local.config.snowflake.terraform_provider_preview_features_enabled
   alias                    = "securityadmin"
 }
+provider "snowflake" {
+  organization_name        = local.azure_snowflake.organization_name
+  account_name             = local.azure_snowflake.account_name
+  user                     = lower(local.config.snowflake.provisioner_username)
+  authenticator            = "SNOWFLAKE_JWT"
+  private_key              = data.azurerm_key_vault_secret.snowflake[local.azure_snowflake.provisioner.secret_names.private_key].value
+  role                     = "SYSADMIN"
+  warehouse                = "COMPUTE_WH"
+  preview_features_enabled = local.config.snowflake.terraform_provider_preview_features_enabled
+  alias                    = "sysadmin"
+}
 provider "azuredevops" {
   org_service_url = "https://dev.azure.com/${local.org.suppliers.msft.devops.org_name}"
 }
