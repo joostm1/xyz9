@@ -73,33 +73,8 @@ locals {
       git_dbt_api_integration     = "INT_API_GIT_DBT"
       scim_provisioner_role       = var.account.scim.provisioner_role
       scim_service_user           = var.account.scim.service_user
-      openflow = {
-        admin_role   = "OPENFLOW_ADMIN"
-        database     = "OPENFLOW"
-        schema       = "CONTROL"
-        deployment   = "OPENFLOW"
-        network_rule = "OPENFLOW_SHAREPOINT_NETWORK_RULE"
-      }
     }
   }
-  openflow_enabled = var.account.name == "az1"
-  # One entry per dataset sharepoint connection, keyed `nyt.policies`
-  sharepoint_connections = local.openflow_enabled ? {
-    for connection in flatten([
-      for dataset_key, dataset in try(local.project.scopes.datasets, {}) : [
-        for connection_key, connection in try(dataset.sharepoint, {}) : {
-          dataset_key      = dataset_key
-          connection_key   = connection_key
-          site_url         = connection.site_url
-          document_library = connection.document_library
-          source_folder    = connection.source_folder
-          host             = regex("^https://([^/]+)", connection.site_url)[0]
-        }
-      ]
-    ]) : "${connection.dataset_key}.${connection.connection_key}" => connection
-  } : {}
-  openflow_teams   = toset(distinct([for connection in local.sharepoint_connections : connection.dataset_key]))
-  sharepoint_hosts = toset([for connection in local.sharepoint_connections : connection.host])
   scim_endpoint_id = try(snowflake_execute.snowflake_entraid_scim_endpoint[0].query_results[0].scim_endpoint_id, null)
   landing_zone = {
     resource_ids = module.ext_stage.resource_ids

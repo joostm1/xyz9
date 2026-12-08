@@ -14,7 +14,8 @@ resource "snowflake_grant_ownership" "project_roles" {
     object_type = "ROLE"
     object_name = snowflake_account_role.project_roles[each.key].name
   }
-  provider = snowflake.accountadmin
+  # Destroy grants ownership back to the provider role. SECURITYADMIN drops project_roles, so it must receive that ownership.
+  provider = snowflake.securityadmin
 }
 # Grant `ACCOUNTADMIN` to `PLATFORM_ADMIN` and `SYSADMIN` to `PLATFORM_ENGINEER` so the Entra platform roles inherit them
 resource "snowflake_grant_account_role" "account_roles" {

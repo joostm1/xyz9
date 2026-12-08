@@ -83,25 +83,11 @@
     "datasets": {
       "nyt": {
         "snowflake_account": "aw1",
-        "roles": ["engineer", "analyst"],
-        "sharepoint": {
-          "policies": {
-            "site_url": "https://xyz9.sharepoint.com/sites/nyt",
-            "document_library": "Documents",
-            "source_folder": ""
-          }
-        }
+        "roles": ["engineer", "analyst"]
       },
       "knmi": {
         "snowflake_account": "az1",
-        "roles": ["engineer", "analyst"],
-        "sharepoint": {
-          "policies": {
-            "site_url": "https://xyz9.sharepoint.com/sites/knmi",
-            "document_library": "Documents",
-            "source_folder": ""
-          }
-        }
+        "roles": ["engineer", "analyst"]
       }
     }
   },
@@ -123,7 +109,6 @@
       "snowflake_system_get_snowflake_platform_info_datasource",
       "snowflake_table_resource",
       "snowflake_pipe_resource",
-      "snowflake_external_access_integration_resource",
       "snowflake_current_account_datasource"
     ],
     "platform": {

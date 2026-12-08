@@ -48,17 +48,5 @@ output "landing_zone" {
       api_integration = snowflake_execute.git_dbt_api_integration.query_results[0].name
       entra_client_id = azuread_application.git_azdo.client_id
     }
-    openflow = length(snowflake_openflow_runtime.sharepoint) == 0 ? null : {
-      admin_role = one(snowflake_account_role.openflow_admin[*].name)
-      deployment = one(snowflake_openflow_deployment_snowflake_managed.openflow[*].name)
-      runtimes = {
-        for key, runtime in snowflake_openflow_runtime.sharepoint : key => {
-          name            = runtime.name
-          runtime_url     = try(runtime.describe_output[0].server_url, null)
-          execute_as_role = snowflake_account_role.openflow_execute_as[key].name
-          client_id       = azuread_application.openflow_sharepoint[key].client_id
-        }
-      }
-    }
   }
 }
