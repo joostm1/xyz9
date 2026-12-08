@@ -209,9 +209,18 @@
       "schemas": {
         "source": {
           "comment": "Source data landing schema",
+          "image_repository": {
+            "name": "IMAGES",
+            "comment": "Image repository for dataset jobs.",
+            "privileges": {
+              "dataset_roles": {
+                "engineer": ["READ", "WRITE"]
+              }
+            }
+          },
           "schema_privileges": {
             "dataset_roles": {
-              "engineer": ["USAGE"]
+              "engineer": ["USAGE", "CREATE SERVICE", "CREATE GIT REPOSITORY"]
             },
             "warehouse_roles": {
               "ingest": [
@@ -219,7 +228,8 @@
                 "CREATE TABLE",
                 "CREATE VIEW",
                 "CREATE STAGE",
-                "CREATE FILE FORMAT"
+                "CREATE FILE FORMAT",
+                "CREATE SERVICE"
               ],
               "transform": ["USAGE"]
             }

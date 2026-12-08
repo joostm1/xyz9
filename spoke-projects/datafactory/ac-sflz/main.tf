@@ -71,11 +71,11 @@ module "sflz_aw1" {
   }
 }
 
-# Create Entra groups `sg-datafactory-*` once; each Snowflake account SSO app assigns them
+# One Entra group per Snowflake role. The group display name is the role name, for example `DATASET_KNMI_ENGINEER`.
 resource "azuread_group" "project_roles" {
   for_each         = module.project_roles.by_key
-  display_name     = "sg-${var.project_name}-${each.value.name}"
-  description      = "security group for the ${each.value.name} role in the snowflake account"
+  display_name     = upper(replace(each.value.name, "-", "_"))
+  description      = "Members receive Snowflake role ${upper(replace(each.value.name, "-", "_"))}."
   owners           = toset(local.config.projects.azhubs.owner_object_ids)
   security_enabled = true
 }

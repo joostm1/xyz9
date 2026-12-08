@@ -8,10 +8,19 @@ locals {
   git_region_rest        = join("_", slice(local.git_region_parts, 1, length(local.git_region_parts)))
   git_region_slug        = local.git_oauth_cloud == "azure" ? lower(local.git_region_rest) : lower(replace(local.git_region_rest, "_", "-"))
   git_oauth_redirect_uri = "https://apps-api.c1.${local.git_region_slug}.${local.git_oauth_cloud}.app.snowflake.com/oauth/complete-secret"
-  # Entra delegated permissions. The token request uses the Azure DevOps resource scope, because bare vso names resolve to Microsoft Graph.
+  # Private-link Snowsight sends its own host, from `snowsight-privatelink-url` in SYSTEM$GET_PRIVATELINK_CONFIG.
+  git_oauth_privatelink_hosts = distinct(compact([
+    for key in ["snowsight-privatelink-url", "regionless-snowsight-privatelink-url"] :
+    trimsuffix(replace(replace(trim(try(var.account.privatelink[key], ""), "\""), "https://", ""), "http://", ""), ".")
+  ]))
+  git_oauth_redirect_uris = concat(
+    [local.git_oauth_redirect_uri],
+    [for host in local.git_oauth_privatelink_hosts : "https://${host}/oauth/complete-secret"],
+  )
+  # Entra permission names on the Azure DevOps app. Bare names on the v2 token endpoint resolve to Microsoft Graph.
   git_oauth_permission_scopes = ["vso.code_write", "vso.packaging_write"]
   git_azdo_resource_uri       = "https://app.vssps.visualstudio.com"
-  git_oauth_token_scopes      = ["${local.git_azdo_resource_uri}/.default"]
+  git_oauth_token_scopes      = [for scope in local.git_oauth_permission_scopes : "${local.git_azdo_resource_uri}/${scope}"]
   git_dbt_origins = [
     for dataset_key in sort(keys(local.account_datasets)) :
     "https://dev.azure.com/${local.git_org.suppliers.msft.devops.org_name}/${local.project.devops.project.name}/_git/${dataset_key}.dbt"
@@ -31,7 +40,7 @@ resource "azuread_application" "git_azdo" {
   owners           = toset(local.config.projects.azhubs.owner_object_ids)
   sign_in_audience = "AzureADMyOrg"
   web {
-    redirect_uris = [local.git_oauth_redirect_uri]
+    redirect_uris = local.git_oauth_redirect_uris
   }
   required_resource_access {
     resource_app_id = data.azuread_service_principal.azuredevops.client_id

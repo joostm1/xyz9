@@ -12,11 +12,11 @@ resource "snowflake_grant_privileges_to_account_role" "openflow_admin_account" {
   on_account        = true
   provider          = snowflake.accountadmin
 }
-# Grant `OPENFLOW_ADMIN` to `sg-datafactory-platform-admin` so that Entra role can open the deployment
+# Grant `OPENFLOW_ADMIN` to `PLATFORM_ADMIN` so that role can open the deployment
 resource "snowflake_grant_account_role" "openflow_admin_platform_admin" {
   count            = local.openflow_enabled ? 1 : 0
   role_name        = snowflake_account_role.openflow_admin[0].name
-  parent_role_name = upper(var.entra_groups["platform-admin"].display_name)
+  parent_role_name = snowflake_account_role.project_roles["platform-admin"].name
   provider         = snowflake.securityadmin
 }
 # Grant `OPENFLOW_ADMIN` to the account admin and set it as `DEFAULT_ROLE`; Openflow OAuth blocks `ACCOUNTADMIN`

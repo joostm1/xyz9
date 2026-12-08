@@ -1,19 +1,20 @@
-# Terraform-owned Snowflake roles linked under Entra/SCIM-provisioned parent role names
-# entra's scim client provisiones roles like 'sg-datafactory-platform-admin', i.e., the display name of the ad group connected to the app role
-# this was ugly at first sight and a good idea later on; a clear demarcation between scim and terraform as provisioner
+# Role name matches the Entra group, for example `DATASET_KNMI_ENGINEER`.
+# `AAD_PROVISIONER` must own the role. SCIM only matches roles it can see, and it can see roles it owns.
 resource "snowflake_account_role" "project_roles" {
   for_each = module.project_roles.by_key
   name     = upper(replace(each.key, "-", "_"))
   comment  = "Project role for ${each.key}"
   provider = snowflake.securityadmin
 }
-# role connection/demarcation point; GRANT ROLE <child> TO ROLE <parent>
-resource "snowflake_grant_account_role" "project_roles" {
-  for_each         = module.project_roles.by_key
-  parent_role_name = upper(var.entra_groups[each.key].display_name)
-  role_name        = snowflake_account_role.project_roles[each.key].name
-  provider         = snowflake.securityadmin
-  depends_on       = [azuread_synchronization_job.snowflake_entraid_scim]
+resource "snowflake_grant_ownership" "project_roles" {
+  for_each            = module.project_roles.by_key
+  account_role_name   = local.resource_names.snowflake.scim_provisioner_role
+  outbound_privileges = "COPY"
+  on {
+    object_type = "ROLE"
+    object_name = snowflake_account_role.project_roles[each.key].name
+  }
+  provider = snowflake.accountadmin
 }
 # Grant `ACCOUNTADMIN` to `PLATFORM_ADMIN` and `SYSADMIN` to `PLATFORM_ENGINEER` so the Entra platform roles inherit them
 resource "snowflake_grant_account_role" "account_roles" {

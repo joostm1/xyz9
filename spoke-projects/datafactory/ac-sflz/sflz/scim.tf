@@ -60,6 +60,6 @@ resource "azuread_synchronization_job" "snowflake_entraid_scim" {
   enabled              = true
   depends_on = [
     azuread_synchronization_secret.snowflake_entraid_scim,
-    snowflake_account_role.project_roles,
+    snowflake_grant_ownership.project_roles,
   ]
 }
