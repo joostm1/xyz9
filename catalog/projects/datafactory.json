@@ -104,6 +104,16 @@
     }
   },
   "snowflake": {
+    "accounts": {
+      "az1": {
+        "cloud_platform": "azure",
+        "use_privatelink": false
+      },
+      "aw1": {
+        "cloud_platform": "aws",
+        "use_privatelink": false
+      }
+    },
     "provisioner_username": "TERRAFORM_PROVISIONER",
     "terraform_provider_preview_features_enabled": [
       "snowflake_system_get_snowflake_platform_info_datasource",

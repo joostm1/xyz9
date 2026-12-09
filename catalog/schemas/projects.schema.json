@@ -166,6 +166,32 @@
         "type": "object"
       }
     },
+    "snowflake": {
+      "type": "object",
+      "description": "Snowflake policy for this project. accounts names the landing-zone accounts. Credentials stay in the corp vault secret snowflake-accounts.",
+      "additionalProperties": true,
+      "properties": {
+        "accounts": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cloud_platform", "use_privatelink"],
+            "properties": {
+              "cloud_platform": {
+                "type": "string",
+                "enum": ["azure", "aws"]
+              },
+              "use_privatelink": {
+                "type": "boolean",
+                "description": "Build Snowflake private-link endpoints and the private-link SSO app for this account."
+              }
+            }
+          }
+        }
+      }
+    },
     "devops": {
       "type": "object",
       "description": "Azure DevOps project identity and permission policy. git_acls are named Git ACL maps; permission_sets bind a built-in project group plus Git selectors to those maps; role_permission_sets bind scope roles to permission set names. Git selectors: all = project-level (current and future repos); own.<kind> = repos of that kind whose dataset_key matches the role (e.g. own.adf → nyt.adf and own.dbt → nyt.dbt for dataset-nyt-engineer).",

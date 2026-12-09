@@ -33,12 +33,14 @@ locals {
   }
   # corp vault secret `snowflake-accounts`: one object per account, keyed by name
   snowflake_account_list = nonsensitive(jsondecode(data.azurerm_key_vault_secret.snowflake_accounts.value))
+  # Catalog snowflake.accounts is the cloud platform and private-link policy. The corp secret supplies the identifier and the admin key.
   snowflake_accounts = {
     for account in local.snowflake_account_list : account.name => {
       name                    = account.name
       identifier              = account.identifier
       username                = account.username
-      cloud_platform          = account.cloud_platform
+      cloud_platform          = local.project.snowflake.accounts[account.name].cloud_platform
+      use_privatelink         = local.project.snowflake.accounts[account.name].use_privatelink
       private_key_secret_name = account.private_key_secret_name
       organization_name       = split("-", lower(account.identifier))[0]
       account_name            = split("-", lower(account.identifier))[1]

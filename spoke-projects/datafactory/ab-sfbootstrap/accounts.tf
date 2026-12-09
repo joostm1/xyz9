@@ -3,10 +3,10 @@ resource "terraform_data" "snowflake_account_names" {
   input = sort(keys(local.snowflake_accounts))
   lifecycle {
     precondition {
-      condition = toset(keys(local.snowflake_accounts)) == toset(["az1", "aw1"]) && alltrue([
-        for account in local.snowflake_accounts : contains(["azure", "aws"], account.cloud_platform)
+      condition = toset(keys(local.snowflake_accounts)) == toset(["az1", "aw1"]) && toset(keys(local.project.snowflake.accounts)) == toset(keys(local.snowflake_accounts)) && alltrue([
+        for account in local.snowflake_accounts : contains(["azure", "aws"], account.cloud_platform) && contains([true, false], account.use_privatelink)
       ])
-      error_message = "Secret snowflake-accounts must contain exactly az1 and aw1, each with cloud_platform azure or aws. Add a provider alias and module call for any other name. Got: ${join(", ", sort(keys(local.snowflake_accounts)))}."
+      error_message = "Catalog snowflake.accounts and secret snowflake-accounts must both be exactly az1 and aw1. Each catalog account needs cloud_platform azure or aws and a boolean use_privatelink. Got secret ${join(", ", sort(keys(local.snowflake_accounts)))}."
     }
   }
 }
