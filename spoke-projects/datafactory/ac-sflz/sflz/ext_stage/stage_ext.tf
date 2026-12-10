@@ -13,12 +13,9 @@ resource "azurerm_storage_account" "sflz_external_stage" {
   min_tls_version                 = "TLS1_2"
   public_network_access           = "Enabled"
   shared_access_key_enabled       = false # defaults to true, shocking
-  dynamic "network_rules" {
-    for_each = var.use_privatelink ? [1] : []
-    content {
-      default_action = "Deny"
-      bypass         = ["AzureServices"] # required for event grid system topic to send messages to the storage queue
-    }
+  network_rules {
+    default_action = var.use_privatelink ? "Deny" : "Allow"
+    bypass         = ["AzureServices"] # Event Grid needs this while the firewall is Deny
   }
   blob_properties {
     versioning_enabled = true
